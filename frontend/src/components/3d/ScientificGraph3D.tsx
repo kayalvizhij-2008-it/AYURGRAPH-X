@@ -24,7 +24,8 @@ const ENTITY_HEX: Record<string, number> = {
   Target: 0x2b6cb0,            // Cobalt Blue
   Pathway: 0x6b46c1,           // Violet
   Disease: 0x9b2c2c,           // Crimson
-  ResearchHypothesis: 0x0d9488 // Teal
+  ResearchHypothesis: 0x0d9488, // Teal
+  EvidenceRecord: 0x0f766e     // Deep Teal
 };
 
 function createGeometryForType(entityType: string, isSelected: boolean): THREE.BufferGeometry {

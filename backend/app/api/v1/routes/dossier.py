@@ -73,3 +73,57 @@ def download_dossier_json(
         media_type="application/json",
         headers={"Content-Disposition": f"attachment; filename=ayurgraph_dossier_{plant_id}.json"}
     )
+
+@router.get("/download/markdown")
+def download_dossier_markdown(
+    plant_id: str = Query("PLANT_001"),
+    disease_id: str = Query("DIS_001")
+):
+    """Download structured Research Dossier in Markdown report format."""
+    dossier = generate_dossier(plant_id=plant_id, disease_id=disease_id)
+    plant = next((p for p in VERIFIED_PLANTS if p.id == plant_id), None)
+
+    lines = [
+        f"# AYURGRAPH-X Research Intelligence Dossier: {dossier.dossier_id}",
+        f"**Generated:** {dossier.generated_at}",
+        f"**Research Question:** {dossier.research_question}",
+        "",
+        "## 1. Botanical & Conservation Profile",
+        f"- **Scientific Name:** {dossier.target_entity.get('scientific_name')}",
+        f"- **Family:** {dossier.target_entity.get('family')}",
+        f"- **POWO ID:** {plant.powo_id if plant else 'N/A'}",
+        f"- **GBIF Taxon Key:** {plant.gbif_taxon_key if plant else 'N/A'}",
+        f"- **IUCN Conservation Status:** {plant.conservation.status_label if plant and plant.conservation else 'N/A'}",
+        "",
+        "## 2. 8-Stage Evidence-to-Discovery Pathway",
+    ]
+    for step in dossier.pathway.steps:
+        lines.append(f"- **Stage {step.stage_index} ({step.stage_name}):** {step.entity_name} (`{step.entity_type}`)")
+
+    lines.extend([
+        "",
+        "## 3. Explainable Research Hypothesis",
+        f"- **Statement:** {dossier.hypothesis.hypothesis_statement}",
+        f"- **Composite Score:** {dossier.hypothesis.score}/100 ({dossier.hypothesis.score_grade})",
+        "",
+        "### Scoring Factor Contributions",
+    ])
+    for f in dossier.hypothesis.factors:
+        lines.append(f"- {f.factor_name}: {f.contribution} pts (weight {f.weight})")
+
+    lines.extend(["", "## 4. Sources & Data Licences"])
+    for src in dossier.sources_and_licences:
+        lines.append(f"- **{src['source']}** ({src['licence']}): {src['role']}")
+
+    lines.extend(["", "## 5. Limitations & Ethical Disclaimer"])
+    for lim in dossier.limitations:
+        lines.append(f"- {lim}")
+    lines.append("")
+    lines.append(f"> {dossier.disclaimer}")
+
+    md_bytes = "\n".join(lines).encode("utf-8")
+    return Response(
+        content=md_bytes,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f"attachment; filename=ayurgraph_dossier_{plant_id}.md"}
+    )

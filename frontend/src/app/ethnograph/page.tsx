@@ -229,6 +229,19 @@ export default function EthnoGraphPage() {
     }
   };
 
+  const handleExportGraphJson = () => {
+    if (!graphData) return;
+    const blob = new Blob([JSON.stringify(graphData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ayurgraph_ethnograph_${filterType.toLowerCase()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
       {/* Title & Toolbar */}
@@ -246,22 +259,37 @@ export default function EthnoGraphPage() {
           </p>
         </div>
 
-        {/* In-Graph Search Bar */}
-        <form onSubmit={handleNodeSearch} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={nodeSearchQuery}
-            onChange={(e) => setNodeSearchQuery(e.target.value)}
-            placeholder="Focus node in graph..."
-            className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-1.5 outline-none focus:border-botanical-amber text-botanical-forest"
-          />
+        {/* In-Graph Search Bar & Export/Compare */}
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={handleNodeSearch} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={nodeSearchQuery}
+              onChange={(e) => setNodeSearchQuery(e.target.value)}
+              placeholder="Focus node in graph..."
+              className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-1.5 outline-none focus:border-botanical-amber text-botanical-forest"
+            />
+            <button
+              type="submit"
+              className="px-3 py-1.5 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid"
+            >
+              Locate
+            </button>
+          </form>
           <button
-            type="submit"
-            className="px-3 py-1.5 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid"
+            type="button"
+            onClick={handleExportGraphJson}
+            className="px-3 py-1.5 rounded-md bg-botanical-parchment border border-botanical-parchment-border text-botanical-forest text-xs font-medium hover:border-botanical-amber"
           >
-            Locate
+            Export JSON
           </button>
-        </form>
+          <Link
+            href="/workspace"
+            className="px-3 py-1.5 rounded-md bg-botanical-amber text-botanical-forest-deep text-xs font-semibold hover:bg-botanical-amber-glow"
+          >
+            Compare Plants
+          </Link>
+        </div>
       </div>
 
       {/* Filter Ribbon & Layout Switcher */}

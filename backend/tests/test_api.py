@@ -300,3 +300,67 @@ def test_biodiversity_and_evidence():
     assert stats_resp.status_code == 200
     stats = stats_resp.json()
     assert stats["total_evidence_records"] > 0
+
+def test_copilot_and_research_gaps():
+    ask_resp = client.post(
+        "/api/v1/copilot/ask",
+        json={"question": "What phytochemicals are reported for Withania somnifera?"}
+    )
+    assert ask_resp.status_code == 200
+    data = ask_resp.json()
+    assert "Withaferin A" in data["answer"]
+    assert len(data["citations"]) > 0
+    assert len(data["experimental_findings"]) > 0
+
+    # Insufficient evidence test (no fabrication)
+    unk_resp = client.post(
+        "/api/v1/copilot/ask",
+        json={"question": "Tell me about Fictional Herb Xyz123"}
+    )
+    assert unk_resp.status_code == 200
+    assert "Insufficient" in unk_resp.json()["evidence_status"]
+
+    gaps_resp = client.get("/api/v1/copilot/gaps")
+    assert gaps_resp.status_code == 200
+    assert len(gaps_resp.json()["gaps"]) > 0
+
+def test_voice_status_and_disabled_synthesis():
+    status_resp = client.get("/api/v1/voice/status")
+    assert status_resp.status_code == 200
+    assert status_resp.json()["provider"] == "ElevenLabs"
+
+    # Without ELEVENLABS_API_KEY configured, /speak must return 503 cleanly (not fake audio)
+    if not status_resp.json()["configured"]:
+        speak_resp = client.post("/api/v1/voice/speak", json={"text": "Test summary"})
+        assert speak_resp.status_code == 503
+
+def test_plant_compare_taxonomy_and_markdown_dossier():
+    cmp_resp = client.get("/api/v1/plants/compare?plant_a=PLANT_001&plant_b=PLANT_002")
+    assert cmp_resp.status_code == 200
+    cmp_data = cmp_resp.json()
+    assert cmp_data["plant_a"]["profile"]["id"] == "PLANT_001"
+    assert cmp_data["plant_b"]["profile"]["id"] == "PLANT_002"
+
+    tax_resp = client.get("/api/v1/plants/PLANT_001/taxonomy")
+    assert tax_resp.status_code == 200
+    assert tax_resp.json()["scientific_name"] == "Withania somnifera"
+
+    md_resp = client.get("/api/v1/dossier/download/markdown?plant_id=PLANT_001&disease_id=DIS_001")
+    assert md_resp.status_code == 200
+    assert "AYURGRAPH-X Research Intelligence Dossier" in md_resp.text
+
+
+def test_cors_headers_production_origin():
+    resp = client.get(
+        "/health",
+        headers={"Origin": "https://ayurgraph-x.vercel.app"}
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "https://ayurgraph-x.vercel.app"
+
+    disallowed = client.get(
+        "/health",
+        headers={"Origin": "https://untrusted.example.com"}
+    )
+    assert disallowed.status_code == 200
+    assert disallowed.headers.get("access-control-allow-origin") is None

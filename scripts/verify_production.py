@@ -72,15 +72,21 @@ def main():
         ("API: Compounds Catalog", f"{backend}/api/v1/compounds"),
         ("API: Targets Catalog", f"{backend}/api/v1/targets"),
         ("API: Pathways Catalog", f"{backend}/api/v1/pathways"),
-        ("API: Graph Topology", f"{backend}/api/v1/graph/data"),
+        ("API: Graph Topology", f"{backend}/api/v1/graph"),
         ("API: Global Search", f"{backend}/api/v1/search?q=ashwagandha"),
-        ("API: Literature Review", f"{backend}/api/v1/literature/miner"),
+        ("API: Literature Review", f"{backend}/api/v1/literature/snippets"),
         ("API: Polyherbal Formulations", f"{backend}/api/v1/formulations"),
-        ("API: Biodiversity Intel", f"{backend}/api/v1/biodiversity"),
+        ("API: Biodiversity Intel", f"{backend}/api/v1/biodiversity/PLANT_001"),
+        ("API: Evidence Provenance", f"{backend}/api/v1/evidence"),
         ("API: Hypotheses Engine", f"{backend}/api/v1/hypotheses"),
+        ("API: Copilot Gap Detector", f"{backend}/api/v1/copilot/gaps"),
+        ("API: Voice Status", f"{backend}/api/v1/voice/status"),
 
         # Frontend Route Checks
         ("Frontend: Homepage", f"{frontend}/"),
+        ("Frontend: Digital Twin", f"{frontend}/digital-twin"),
+        ("Frontend: AI Copilot", f"{frontend}/copilot"),
+        ("Frontend: Workspace", f"{frontend}/workspace"),
         ("Frontend: Evidence-to-Discovery", f"{frontend}/pathway"),
         ("Frontend: EthnoGraph Explorer", f"{frontend}/ethnograph"),
         ("Frontend: Knowledge Miner", f"{frontend}/miner"),
@@ -111,3 +117,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

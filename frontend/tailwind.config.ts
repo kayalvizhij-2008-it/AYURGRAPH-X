@@ -12,7 +12,7 @@ const config: Config = {
         botanical: {
           forest: {
             DEFAULT: "#0E281D",
-            deep: "#081812",
+            deep: "#091A13",
             mid: "#153A2A",
             surface: "#1B4734",
             light: "#255D44",
@@ -28,7 +28,13 @@ const config: Config = {
             DEFAULT: "#5D7A68",
             light: "#E3ECE6",
             mid: "#8BA794",
+            muted: "#A7B5AA",
             dark: "#3B5244",
+          },
+          ivory: {
+            DEFAULT: "#FBF9F4",
+            text: "#F7F5EE",
+            parchment: "#F5F0E6",
           },
           charcoal: {
             DEFAULT: "#151D19",
@@ -42,15 +48,16 @@ const config: Config = {
             glow: "#E59E53",
           },
           copper: {
-            DEFAULT: "#B45309",
+            DEFAULT: "#C8833E",
+            deep: "#B45309",
             light: "#D97706",
           }
         }
       },
       fontFamily: {
-        serif: ["Newsreader", "Georgia", "Cambria", "serif"],
-        sans: ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
-        mono: ["SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "monospace"],
+        serif: ["'Cormorant Garamond'", "Georgia", "Cambria", "serif"],
+        sans: ["'Manrope'", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["'IBM Plex Mono'", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "monospace"],
       },
       boxShadow: {
         'botanical': '0 4px 20px -2px rgba(11, 32, 23, 0.08), 0 2px 6px -1px rgba(11, 32, 23, 0.04)',

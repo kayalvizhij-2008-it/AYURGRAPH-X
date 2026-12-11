@@ -6,14 +6,41 @@
   :root {
     --background: #FBF9F4;
     --foreground: #151D19;
+    --forest-primary: #0E281D;
+    --forest-secondary: #153A2A;
+    --forest-deep: #091A13;
+    --warm-ivory: #FBF9F4;
+    --parchment: #F5F0E6;
+    --sage: #8BA794;
+    --muted-sage: #5D7A68;
+    --copper: #C8833E;
+    --text-white: #F7F5EE;
+    --muted-text: #A7B5AA;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   body {
     color: var(--foreground);
     background-color: var(--background);
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
+}
+
+/* Tabular figures for scientific metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Custom scrollbars for data tables and panels */
@@ -23,11 +50,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F5F0E6;
+  background: #091A13;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #DFD5C0;
+  background: #255D44;
   border-radius: 3px;
 }
 
@@ -39,13 +66,17 @@
 .bg-parchment-grid {
   background-size: 24px 24px;
   background-image: 
-    linear-gradient(to right, rgba(223, 213, 192, 0.3) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(223, 213, 192, 0.3) 1px, transparent 1px);
+    linear-gradient(to right, rgba(223, 213, 192, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 213, 192, 0.35) 1px, transparent 1px);
 }
 
 .bg-dark-grid {
-  background-size: 24px 24px;
+  background-size: 28px 28px;
   background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(139, 167, 148, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 167, 148, 0.06) 1px, transparent 1px);
+}
+
+.bg-botanical-radial {
+  background-image: radial-gradient(ellipse 75% 60% at 68% 45%, rgba(21, 58, 42, 0.72) 0%, rgba(14, 40, 29, 0.45) 45%, rgba(9, 26, 19, 1) 100%);
 }

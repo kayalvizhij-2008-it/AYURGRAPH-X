@@ -15,4 +15,8 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: CORS_ORIGINS
-        value: '["*"]'
+        value: '["https://ayurgraph-x.vercel.app","http://localhost:3000","http://127.0.0.1:3000"]'
+      - key: ELEVENLABS_VOICE_ID
+        value: 21m00Tcm4TlvDq8ikWAM
+      - key: ELEVENLABS_API_KEY
+        sync: false

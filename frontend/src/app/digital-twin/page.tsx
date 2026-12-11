@@ -101,6 +101,86 @@ interface CompoundRecord {
 
 const BOOKMARKS_KEY = "ayurgraph_saved_bookmarks_v1";
 
+const OFFLINE_PLANT_FALLBACK: PlantRecord = {
+  id: "PLANT_001",
+  scientific_name: "Withania somnifera",
+  family: "Solanaceae",
+  common_names: ["Ashwagandha", "Indian Ginseng", "Winter Cherry"],
+  traditional_names: [
+    { language: "Sanskrit", name: "Ashwagandha (अश्वगन्धा)" },
+    { language: "Tamil", name: "Amukkara" },
+  ],
+  synonyms: [{ name: "Physalis somnifera L.", status: "Basionym" }],
+  plant_parts: ["Root", "Leaf", "Berry", "Stem Bark"],
+  habitat_description: "Dry stony soils, scrublands, and semi-arid subtropical cultivation belts.",
+  geographic_distribution: ["India (Madhya Pradesh, Rajasthan, Punjab)", "Mediterranean", "Sub-Saharan Africa"],
+  conservation: {
+    status_code: "LC",
+    status_label: "Least Concern",
+    threat_summary: "Widely cultivated agricultural crop in arid agronomic zones.",
+    cultivation_recommendation: "Prefer cultivated agronomic varieties to minimize wild rhizosphere collection pressure.",
+  },
+  traditional_uses: [
+    {
+      id: "TU_001",
+      system: "Ayurveda",
+      use_name: "Rasayana (Rejuvenation & Longevity)",
+      traditional_indication: "General debility, somatic exhaustion, cognitive decline",
+      plant_part: "Root",
+      source_citation: "Charaka Samhita Chikitsasthana 1.1:75",
+    },
+    {
+      id: "TU_002",
+      system: "Ayurveda",
+      use_name: "Medhya (Nootropic & Mind Stability)",
+      traditional_indication: "Stress adaptation, sleep dysregulation, neurological fatigue",
+      plant_part: "Root",
+      source_citation: "Ashtanga Hridaya Uttarasthana 39",
+    },
+  ],
+  powo_id: "urn:lsid:ipni.org:names:821709-1",
+  gbif_taxon_key: 2928823,
+};
+
+const OFFLINE_COMPOUNDS_FALLBACK: CompoundRecord[] = [
+  {
+    id: "CMP_001",
+    name: "Withaferin A",
+    canonical_smiles: "CC12CCC3C(C1CCC2(C(C)C4=CC(=O)C(=CO4)C)O)C5(C6CC(C=CC6=O)O5)C",
+    pubchem_cid: 265237,
+    chembl_id: "CHEMBL452107",
+    chemical_class: "Steroidal Lactone (Withanolide)",
+    plant_parts_detected: ["Root", "Leaf"],
+    properties: { molecular_weight: 470.6, logp: 3.4, tpsa: 96.2, h_bond_donors: 2, h_bond_acceptors: 6, rotatable_bonds: 1 },
+    bioactivities: [
+      {
+        id: "BIO_001",
+        target_id: "TGT_001",
+        target_name: "Nuclear Factor NF-kappa-B p105 (NFKB1)",
+        assay_type: "Inhibition",
+        activity_type: "IC50",
+        activity_value: 1.2,
+        activity_unit: "uM",
+        pubmed_id: "19800773",
+        chembl_assay_id: "CHEMBL829104",
+        is_experimental: true,
+      },
+      {
+        id: "BIO_002",
+        target_id: "TGT_002",
+        target_name: "Heat Shock Protein 90-alpha (HSP90AA1)",
+        assay_type: "Binding",
+        activity_type: "Ki",
+        activity_value: 0.24,
+        activity_unit: "uM",
+        pubmed_id: "16709705",
+        chembl_assay_id: "CHEMBL864119",
+        is_experimental: true,
+      },
+    ],
+  },
+];
+
 function DigitalTwinContent() {
   const searchParams = useSearchParams();
   const urlPlant = searchParams.get("plant");
@@ -115,6 +195,7 @@ function DigitalTwinContent() {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("full");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [offlineFallback, setOfflineFallback] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -128,10 +209,20 @@ function DigitalTwinContent() {
       .then((data: PlantRecord[]) => {
         if (Array.isArray(data) && data.length > 0) {
           setPlants(data);
+          setOfflineFallback(false);
+        } else {
+          setPlants([OFFLINE_PLANT_FALLBACK]);
+          setOfflineFallback(true);
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setPlants([OFFLINE_PLANT_FALLBACK]);
+        setCompounds(OFFLINE_COMPOUNDS_FALLBACK);
+        setSelectedCompoundId("CMP_001");
+        setOfflineFallback(true);
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -148,10 +239,15 @@ function DigitalTwinContent() {
     fetch(`${API_BASE}/plants/${selectedPlantId}/compounds`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data: CompoundRecord[]) => {
-        setCompounds(data);
-        if (data.length > 0) setSelectedCompoundId(data[0].id);
+        if (Array.isArray(data) && data.length > 0) {
+          setCompounds(data);
+          setSelectedCompoundId(data[0].id);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        setCompounds(OFFLINE_COMPOUNDS_FALLBACK);
+        setSelectedCompoundId("CMP_001");
+      });
   }, [selectedPlantId]);
 
   useEffect(() => {
@@ -247,6 +343,12 @@ function DigitalTwinContent() {
           )}
         </div>
       </div>
+
+      {offlineFallback && (
+        <div className="px-4 py-2.5 rounded-lg bg-[#FDF8EB] border border-[#C8833E]/40 text-[#9E6024] text-xs font-mono">
+          VERIFIED SAMPLE FALLBACK • Live FastAPI backend unreachable ({API_BASE}). Displaying curated Withania somnifera specimen and Withaferin A conformer.
+        </div>
+      )}
 
       {loading || !activePlant ? (
         <div className="p-12 text-center text-xs text-botanical-charcoal-muted">

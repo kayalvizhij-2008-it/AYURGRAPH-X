@@ -63,6 +63,7 @@ function CopilotContent() {
   const [response, setResponse] = useState<CopilotResponse | null>(null);
   const [gaps, setGaps] = useState<ResearchGapItem[]>([]);
   const [gapFilter, setGapFilter] = useState<string>("ALL");
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const runAsk = async (queryText: string) => {
     if (!queryText.trim()) return;
@@ -83,6 +84,7 @@ function CopilotContent() {
     }
 
     setAsking(true);
+    setApiError(null);
     try {
       const res = await fetch(`${API_BASE}/copilot/ask`, {
         method: "POST",
@@ -95,9 +97,11 @@ function CopilotContent() {
       if (res.ok) {
         const data: CopilotResponse = await res.json();
         setResponse(data);
+      } else {
+        setApiError(`Copilot endpoint returned HTTP ${res.status} (${API_BASE}).`);
       }
     } catch {
-      // Fallback handled gracefully in UI
+      setApiError(`Backend API unreachable (${API_BASE}). Deploy Render backend & configure NEXT_PUBLIC_API_URL in Vercel.`);
     } finally {
       setAsking(false);
     }
@@ -138,6 +142,11 @@ function CopilotContent() {
       </div>
 
       {/* ElevenLabs Voice + Speech Input Bar */}
+      {apiError && (
+        <div className="p-3.5 rounded-lg bg-[#FDF8EB] border border-[#C8833E]/40 text-xs text-[#9E6024] font-mono">
+          {apiError}
+        </div>
+      )}
       <VoiceResearchAssistant
         latestAnswerText={response?.answer}
         onVoiceTranscript={(t) => {

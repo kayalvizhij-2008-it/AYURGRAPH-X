@@ -19,6 +19,7 @@ import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
 import VoiceNarrateButton from "@/components/VoiceNarrateButton";
 import { GitCompare } from "lucide-react";
+import { useResearchContext } from "@/context/ResearchContext";
 
 const FloatingMolecule = dynamic(() => import("@/components/3d/FloatingMolecule"), {
   ssr: false,
@@ -33,9 +34,10 @@ const FloatingMolecule = dynamic(() => import("@/components/3d/FloatingMolecule"
 function PhytoDiscoverContent() {
   const searchParams = useSearchParams();
   const queryCompoundId = searchParams.get("compound");
+  const { activePlantId, setActivePlantId } = useResearchContext();
 
   const [plants, setPlants] = useState<any[]>([]);
-  const [selectedPlantId, setSelectedPlantId] = useState<string>("PLANT_001");
+  const [selectedPlantId, setSelectedPlantId] = useState<string>(activePlantId || "PLANT_001");
   const [compounds, setCompounds] = useState<any[]>([]);
   const [selectedCompound, setSelectedCompound] = useState<any>(null);
   const [bioactivityData, setBioactivityData] = useState<any>(null);
@@ -142,7 +144,10 @@ function PhytoDiscoverContent() {
           </label>
           <select
             value={selectedPlantId}
-            onChange={(e) => setSelectedPlantId(e.target.value)}
+            onChange={(e) => {
+              setSelectedPlantId(e.target.value);
+              setActivePlantId(e.target.value);
+            }}
             className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 text-botanical-forest font-medium outline-none focus:border-botanical-amber"
           >
             {plants.map((p) => (

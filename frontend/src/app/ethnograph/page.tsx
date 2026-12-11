@@ -43,6 +43,7 @@ export default function EthnoGraphPage() {
 
   const [graphData, setGraphData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [graphError, setGraphError] = useState<string | null>(null);
   const [selectedEntity, setSelectedEntity] = useState<any>(null);
   const [selectedEdge, setSelectedEdge] = useState<any>(null);
   const [filterType, setFilterType] = useState<string>("ALL");
@@ -51,21 +52,31 @@ export default function EthnoGraphPage() {
   const [viewDimension, setViewDimension] = useState<"2D" | "3D">("3D");
   const [guidedPlantId, setGuidedPlantId] = useState<string>("");
 
-  useEffect(() => {
+  const loadGraph = () => {
+    setLoading(true);
+    setGraphError(null);
     fetch(`${API_BASE}/graph`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
         setGraphData(data);
         setLoading(false);
       })
       .catch((err) => {
         console.error("Graph fetch error:", err);
+        setGraphError(err?.message || "Failed to connect to graph API");
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    loadGraph();
   }, []);
 
   useEffect(() => {
-    if (!graphData || !containerRef.current) return;
+    if (viewDimension !== "2D" || !graphData || !containerRef.current) return;
 
     // Convert API nodes & edges to Cytoscape format
     const elements: cytoscape.ElementDefinition[] = [];
@@ -191,11 +202,14 @@ export default function EthnoGraphPage() {
     });
 
     cyRef.current = cy;
+    cy.resize();
+    cy.fit(undefined, 30);
 
     return () => {
       cy.destroy();
+      cyRef.current = null;
     };
-  }, [graphData, filterType, currentLayout]);
+  }, [graphData, filterType, currentLayout, viewDimension]);
 
   const handleZoomIn = () => cyRef.current?.zoom(cyRef.current.zoom() * 1.25);
   const handleZoomOut = () => cyRef.current?.zoom(cyRef.current.zoom() * 0.8);
@@ -440,8 +454,24 @@ export default function EthnoGraphPage() {
 
           {/* Graph View Rendering */}
           {loading ? (
-            <div className="flex-1 flex items-center justify-center text-xs text-botanical-charcoal-muted">
-              Rendering multi-relational graph topology...
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs text-botanical-charcoal-muted">
+              <div className="w-8 h-8 border-2 border-botanical-amber/30 border-t-botanical-amber rounded-full animate-spin" />
+              <span>Loading multi-relational graph topology...</span>
+            </div>
+          ) : graphError || !graphData?.nodes?.length ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-3">
+              <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 px-4 py-3 rounded-lg max-w-md">
+                {graphError
+                  ? `Unable to load knowledge graph from backend (${graphError}). Ensure FastAPI is running and reachable.`
+                  : "No graph nodes returned for the current filter."}
+              </p>
+              <button
+                type="button"
+                onClick={loadGraph}
+                className="px-4 py-1.5 rounded bg-botanical-forest text-botanical-parchment text-xs font-medium"
+              >
+                Retry Loading Graph
+              </button>
             </div>
           ) : viewDimension === "3D" && graphData ? (
             <div className="flex-1 w-full h-[580px]">

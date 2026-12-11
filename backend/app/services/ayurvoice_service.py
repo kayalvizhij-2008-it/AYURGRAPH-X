@@ -72,6 +72,32 @@ VOICE_NAVIGATION_COMMANDS: List[Tuple[List[str], str, str, str]] = [
 ]
 
 
+def _has_tamil_script(text: str) -> bool:
+    return any("\u0B80" <= ch <= "\u0BFF" for ch in text)
+
+
+def _clean_for_speech(text: str) -> str:
+    """Remove technical database IDs/parenthetical codes so TTS narration sounds natural."""
+    cleaned = re.sub(r"\b(?:PLANT|CMP|TGT|PW|DIS|EVD|FORM|HYP|SNIP)_\d+\b", "", text)
+    cleaned = re.sub(r"https?://\S+", "", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return cleaned
+
+
+TAMIL_PLANT_NAMES: Dict[str, str] = {
+    "PLANT_001": "அமுக்கிரா / அஸ்வகந்தா (Withania somnifera)",
+    "PLANT_002": "மஞ்சள் (Curcuma longa)",
+    "PLANT_003": "வேம்பு (Azadirachta indica)",
+    "PLANT_004": "துளசி (Ocimum tenuiflorum)",
+    "PLANT_005": "இஞ்சி / சுக்கு (Zingiber officinale)",
+    "PLANT_006": "நெல்லிக்காய் (Phyllanthus emblica)",
+    "PLANT_007": "தான்றிக்காய் (Terminalia bellirica)",
+    "PLANT_008": "கடுக்காய் (Terminalia chebula)",
+    "PLANT_009": "திப்பிலி (Piper longum)",
+    "PLANT_010": "மிளகு (Piper nigrum)",
+}
+
+
 class AyurVoiceService:
     """Backend service handling ElevenLabs Scribe STT, ElevenLabs TTS, and grounded scientific voice queries."""
 
@@ -170,6 +196,7 @@ class AyurVoiceService:
         """
         q = query_text.strip()
         ql = q.lower()
+        is_tamil = language == "ta" or _has_tamil_script(q)
         links: List[Dict[str, str]] = []
         intent = "SCIENTIFIC_QUERY"
         navigation_target: Optional[str] = None
@@ -232,13 +259,20 @@ class AyurVoiceService:
             navigation_target = "/formulalab"
 
         # 5. Conservation query
-        elif matched_plant and ("conservation" in ql or "iucn" in ql or "gbif" in ql or "threat" in ql or "bioguard" in ql):
+        elif matched_plant and ("conservation" in ql or "iucn" in ql or "gbif" in ql or "threat" in ql or "bioguard" in ql or "பாதுகாப்பு" in q):
             cons = matched_plant.conservation
-            answer = (
-                f"Conservation profile for {matched_plant.scientific_name}: "
-                f"IUCN/Regional status is {cons.status_code} ({cons.status_label}) assessed in {cons.assessment_year}. "
-                f"{cons.threat_summary} Guidance: {cons.cultivation_recommendation}"
-            )
+            if is_tamil:
+                tname = TAMIL_PLANT_NAMES.get(matched_plant.id, matched_plant.scientific_name)
+                answer = (
+                    f"{tname} தாவரத்தின் பாதுகாப்பு நிலை: {cons.status_code} ({cons.status_label}, {cons.assessment_year}). "
+                    f"{cons.threat_summary} வழிகாட்டுதல்: {cons.cultivation_recommendation}"
+                )
+            else:
+                answer = (
+                    f"Conservation profile for {matched_plant.scientific_name}: "
+                    f"IUCN/Regional status is {cons.status_code} ({cons.status_label}) assessed in {cons.assessment_year}. "
+                    f"{cons.threat_summary} Guidance: {cons.cultivation_recommendation}"
+                )
             links = [{"title": f"View {matched_plant.scientific_name} in BioGuard", "url": f"/bioguard?plant={matched_plant.id}", "type": "Biodiversity"}]
             intent = "CONSERVATION_QUERY"
             navigation_target = f"/bioguard?plant={matched_plant.id}"
@@ -248,15 +282,27 @@ class AyurVoiceService:
             acts = matched_compound.bioactivities
             if acts:
                 act_str = "; ".join(f"{a.target_name} ({a.activity_type} = {a.activity_value} {a.activity_unit}, PMID: {a.pubmed_id})" for a in acts)
-                answer = (
-                    f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}, Class: {matched_compound.chemical_class}) "
-                    f"has curated experimental bioactivity against: {act_str}."
-                )
+                if is_tamil:
+                    answer = (
+                        f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}) என்ற தாவர வேதிப்பொருள் "
+                        f"ஆய்வக சோதனைகளில் பின்வரும் மூலக்கூறு இலக்குகளுடன் செயல்படுகிறது: {act_str}."
+                    )
+                else:
+                    answer = (
+                        f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}, Class: {matched_compound.chemical_class}) "
+                        f"has curated experimental bioactivity against: {act_str}."
+                    )
             else:
-                answer = (
-                    f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}, MW: {matched_compound.properties.molecular_weight if matched_compound.properties else 'N/A'}) "
-                    "currently has no curated experimental target IC50/Ki records in the local AYURGRAPH-X store (flagged as an Evidence Gap for ChEMBL screening)."
-                )
+                if is_tamil:
+                    answer = (
+                        f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}) வேதிப்பொருளுக்கு தற்போது "
+                        "உள்ளூர் தரவுத்தளத்தில் நேரடி IC50/Ki இலக்கு சோதனைகள் இணைக்கப்படவில்லை (Evidence Gap)."
+                    )
+                else:
+                    answer = (
+                        f"{matched_compound.name} (PubChem CID: {matched_compound.pubchem_cid}, MW: {matched_compound.properties.molecular_weight if matched_compound.properties else 'N/A'}) "
+                        "currently has no curated experimental target IC50/Ki records in the local AYURGRAPH-X store (flagged as an Evidence Gap for ChEMBL screening)."
+                    )
             links = [{"title": f"Inspect {matched_compound.name} in PhytoDiscover", "url": f"/phytodiscover?compound={matched_compound.id}", "type": "Compound"}]
             if acts:
                 links.append({"title": f"Target Card: {acts[0].target_name}", "url": f"/targets/{acts[0].target_id}", "type": "Target"})
@@ -270,31 +316,54 @@ class AyurVoiceService:
             hyps = ranking_engine.generate_hypotheses(plant_id=matched_plant.id)
             papers = [s for s in VERIFIED_LITERATURE_SNIPPETS if matched_plant.scientific_name in s.extracted_entities.get("plants", [])]
 
-            if "paper" in ql or "literature" in ql or "pubmed" in ql:
+            if "paper" in ql or "literature" in ql or "pubmed" in ql or "ஆய்வு" in q:
                 if papers:
-                    answer = f"Indexed peer-reviewed papers for {matched_plant.scientific_name}: " + "; ".join(
-                        f"{p.title} ({p.journal}, {p.publication_year}, PMID: {p.pmid})" for p in papers
-                    )
+                    if is_tamil:
+                        answer = f"{TAMIL_PLANT_NAMES.get(matched_plant.id, matched_plant.scientific_name)} தொடர்பான ஆய்வுக் கட்டுரைகள்: " + "; ".join(
+                            f"{p.title} ({p.journal}, {p.publication_year}, PMID: {p.pmid})" for p in papers
+                        )
+                    else:
+                        answer = f"Indexed peer-reviewed papers for {matched_plant.scientific_name}: " + "; ".join(
+                            f"{p.title} ({p.journal}, {p.publication_year}, PMID: {p.pmid})" for p in papers
+                        )
                 else:
-                    answer = f"No local literature snippets are cached for {matched_plant.scientific_name}, but you can query live PubMed directly inside Knowledge Miner."
+                    answer = (
+                        f"{TAMIL_PLANT_NAMES.get(matched_plant.id, matched_plant.scientific_name)} தாவரத்திற்கு Knowledge Miner வழியாக நேரடி PubMed தேடல் செய்யலாம்."
+                        if is_tamil
+                        else f"No local literature snippets are cached for {matched_plant.scientific_name}, but you can query live PubMed directly inside Knowledge Miner."
+                    )
                 navigation_target = "/miner"
                 links.append({"title": "Open Knowledge Miner", "url": "/miner", "type": "Module"})
-            elif "gap" in ql:
+            elif "gap" in ql or "குறை" in q:
                 missing_acts = [c.name for c in cmps if not c.bioactivities]
-                answer = (
-                    f"Research gap check for {matched_plant.scientific_name}: "
-                    + (f"Phytochemicals lacking curated target assays locally: {', '.join(missing_acts)}. " if missing_acts else "All indexed compounds have at least one curated target assay, though human clinical Phase II trials remain a gap. ")
-                    + (f"Hypothesis gap: {hyps[0].missing_connections[0]}" if hyps and hyps[0].missing_connections else "")
-                )
+                if is_tamil:
+                    answer = (
+                        f"{TAMIL_PLANT_NAMES.get(matched_plant.id, matched_plant.scientific_name)} ஆய்வு இடைவெளி: "
+                        + (f"நேரடி இலக்கு சோதனை இல்லாத வேதிப்பொருட்கள்: {', '.join(missing_acts)}." if missing_acts else "மனித மருத்துவ பரிசோதனைகள் (Phase II) மேலும் தேவைப்படுகின்றன.")
+                    )
+                else:
+                    answer = (
+                        f"Research gap check for {matched_plant.scientific_name}: "
+                        + (f"Phytochemicals lacking curated target assays locally: {', '.join(missing_acts)}. " if missing_acts else "All indexed compounds have at least one curated target assay, though human clinical Phase II trials remain a gap. ")
+                        + (f"Hypothesis gap: {hyps[0].missing_connections[0]}" if hyps and hyps[0].missing_connections else "")
+                    )
                 navigation_target = "/intelligence"
                 links.append({"title": "Open Evidence Gap Radar", "url": "/intelligence", "type": "Intelligence"})
             else:
-                answer = (
-                    f"{matched_plant.scientific_name} (Family: {matched_plant.family}, Common: {', '.join(matched_plant.common_names[:2])}) "
-                    f"is documented in traditional systems for: {uses_str}. "
-                    f"Indexed phytochemicals include {cmp_names}. "
-                    + (f"Top ranked preclinical hypothesis score: {hyps[0].score}/100 ({hyps[0].score_grade})." if hyps else "No automated hypothesis generated yet due to missing target assays.")
-                )
+                if is_tamil:
+                    tname = TAMIL_PLANT_NAMES.get(matched_plant.id, matched_plant.scientific_name)
+                    answer = (
+                        f"{tname} (குடும்பம்: {matched_plant.family}) பாரம்பரிய மருத்துவத்தில் '{uses_str}' ஆகியவற்றிற்குப் பயன்படுத்தப்படுகிறது. "
+                        f"இதில் உள்ள முக்கிய தாவர வேதிப்பொருட்கள்: {cmp_names}. "
+                        + (f"முதன்மை ஆராய்ச்சி கருதுகோள் மதிப்பெண்: {hyps[0].score}/100." if hyps else "இதற்கு நேரடி இலக்கு சோதனை இணைப்புகள் இன்னும் தேவைப்படுகின்றன.")
+                    )
+                else:
+                    answer = (
+                        f"{matched_plant.scientific_name} (Family: {matched_plant.family}, Common: {', '.join(matched_plant.common_names[:2])}) "
+                        f"is documented in traditional systems for: {uses_str}. "
+                        f"Indexed phytochemicals include {cmp_names}. "
+                        + (f"Top ranked preclinical hypothesis score: {hyps[0].score}/100 ({hyps[0].score_grade})." if hyps else "No automated hypothesis generated yet due to missing target assays.")
+                    )
                 navigation_target = f"/plants/{matched_plant.id}"
 
             links.extend([
@@ -324,11 +393,16 @@ class AyurVoiceService:
                     hits.append({"title": c.name, "url": f"/phytodiscover?compound={c.id}", "type": "Compound"})
             if hits:
                 links = hits[:4]
-                answer = f"Found {len(links)} matching verified record(s) in AYURGRAPH-X: {', '.join(h['title'] for h in links)}."
+                answer = (
+                    f"AYURGRAPH-X தரவுத்தளத்தில் பொருந்திய பதிவுகள்: {', '.join(h['title'] for h in links)}."
+                    if is_tamil
+                    else f"Found {len(links)} matching verified record(s) in AYURGRAPH-X: {', '.join(h['title'] for h in links)}."
+                )
             else:
                 answer = (
-                    "I searched the verified AYURGRAPH-X knowledge base for your query, and no direct matching plant, compound, or formulation record was found. "
-                    "Try asking about Turmeric (Manjal), Ashwagandha (Amukkuram), Neem (Veppamaram), Tulsi, Ginger (Shunthi), Triphala, Trikatu, Withaferin A, or Curcumin."
+                    "உங்கள் கேள்விக்கு நேரடியாகப் பொருந்தும் தாவரம் அல்லது வேதிப்பொருள் பதிவு கிடைக்கவில்லை. மஞ்சள், அமுக்கிரா, வேம்பு, துளசி, இஞ்சி, திரிபலா, குர்குமின் ஆகியவற்றைப் பற்றி கேளுங்கள்."
+                    if is_tamil
+                    else "I searched the verified AYURGRAPH-X knowledge base for your query, and no direct matching plant, compound, or formulation record was found. Try asking about Turmeric (Manjal), Ashwagandha (Amukkuram), Neem (Veppamaram), Tulsi, Ginger (Shunthi), Triphala, Trikatu, Withaferin A, or Curcumin."
                 )
                 links = [
                     {"title": "Explore EthnoGraph", "url": "/ethnograph", "type": "Module"},
@@ -338,7 +412,7 @@ class AyurVoiceService:
         entry = db_store.add_voice_history(
             entry_id=f"VOICE_{uuid.uuid4().hex[:8]}",
             mode=mode,
-            language=language,
+            language="ta" if is_tamil else language,
             transcript=q,
             response_text=answer,
             intent=intent,
@@ -347,13 +421,18 @@ class AyurVoiceService:
 
         return {
             "query": q,
+            "language": "ta" if is_tamil else "en",
             "intent": intent,
             "navigation_url": navigation_target,
             "requires_confirmation": requires_confirmation,
-            "spoken_summary": answer,
+            "spoken_summary": _clean_for_speech(answer),
             "answer": answer,
             "records": links,
-            "safety_disclaimer": "AYURGRAPH-X provides preclinical scientific evidence synthesis only — not medical diagnosis or treatment advice.",
+            "safety_disclaimer": (
+                "AYURGRAPH-X ஒரு முன்-மருத்துவ (Preclinical) அறிவியல் ஆராய்ச்சி தளம் மட்டுமே; இது மருத்துவ ஆலோசனை அல்லது சிகிச்சை பரிந்துரை அல்ல."
+                if is_tamil
+                else "AYURGRAPH-X provides preclinical scientific evidence synthesis only — not medical diagnosis or treatment advice."
+            ),
             "history_id": entry["id"],
         }
 

@@ -23,6 +23,7 @@ import dynamic from "next/dynamic";
 import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
 import VoiceNarrateButton from "@/components/VoiceNarrateButton";
+import { useResearchContext } from "@/context/ResearchContext";
 
 const Pathway3D = dynamic(() => import("@/components/3d/Pathway3D"), {
   ssr: false,
@@ -38,8 +39,9 @@ function EvidencePathwayContent() {
   const searchParams = useSearchParams();
   const urlPlant = searchParams.get("plant");
   const urlDisease = searchParams.get("disease");
+  const { activePlantId, setActivePlantId } = useResearchContext();
 
-  const [selectedPlant, setSelectedPlant] = useState(urlPlant || "PLANT_001");
+  const [selectedPlant, setSelectedPlant] = useState(urlPlant || activePlantId || "PLANT_001");
   const [selectedDisease, setSelectedDisease] = useState(urlDisease || "DIS_001");
   const [plants, setPlants] = useState<any[]>([]);
   const [pathwayData, setPathwayData] = useState<any>(null);
@@ -140,6 +142,7 @@ function EvidencePathwayContent() {
             onChange={(e) => {
               const val = e.target.value;
               setSelectedPlant(val);
+              setActivePlantId(val);
               if (val === "PLANT_002") setSelectedDisease("DIS_002");
               else if (val === "PLANT_005") setSelectedDisease("DIS_007");
               else setSelectedDisease("DIS_001");

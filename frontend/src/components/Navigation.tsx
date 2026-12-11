@@ -27,8 +27,11 @@ import {
   GitBranch,
   UserCircle2,
   FolderKanban,
+  AlertTriangle,
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { ResearchProvider, useResearchContext } from "@/context/ResearchContext";
+import AyurVoiceGlobalDock from "@/components/AyurVoiceGlobalDock";
 
 const NAV_GROUPS = [
   {
@@ -58,6 +61,16 @@ const NAV_GROUPS = [
 ];
 
 export default function Navigation({ children }: { children: React.ReactNode }) {
+  return (
+    <ResearchProvider>
+      <NavigationShell>{children}</NavigationShell>
+    </ResearchProvider>
+  );
+}
+
+function NavigationShell({ children }: { children: React.ReactNode }) {
+  const { activePlantId, setActivePlantId, setActivePlantName } = useResearchContext();
+  const [contextPlants, setContextPlants] = useState<any[]>([]);
   const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -103,7 +116,16 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
         if (d?.changes) setRecentChanges(d.changes.slice(0, 5));
       })
       .catch(() => {});
-  }, [pathname]);
+
+    if (contextPlants.length === 0) {
+      fetch(`${API_BASE}/plants`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((list) => {
+          if (Array.isArray(list) && list.length > 0) setContextPlants(list);
+        })
+        .catch(() => {});
+    }
+  }, [pathname, contextPlants.length]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -509,21 +531,65 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
           </div>
         </aside>
 
-        {/* Main Content + Breadcrumb */}
+        {/* Main Content + Breadcrumb + Connected Plant Context */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 bg-botanical-parchment">
+          {apiHealthy === false && (
+            <div className="max-w-6xl mx-auto mb-4 p-3 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>
+                  Backend API (<code className="font-mono">{API_BASE}</code>) is currently unreachable or not deployed. Verify backend status in{" "}
+                  <Link href="/settings" className="underline font-semibold">Settings</Link>.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-2.5 py-1 rounded bg-botanical-forest text-botanical-parchment font-medium"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           <div className="max-w-6xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-botanical-charcoal-muted pb-2.5 border-b border-botanical-parchment-border/70">
             <div className="flex items-center gap-1.5">
               <Link href="/" className="hover:text-botanical-forest">AYURGRAPH-X</Link>
               <ChevronRight className="w-3 h-3" />
               <span className="text-botanical-forest font-semibold">{activeRouteLabel}</span>
             </div>
-            <span className="text-[10px] text-botanical-amber-deep">
-              Preclinical Research Intelligence • Non-Clinical Hypothesis Environment
-            </span>
+            <div className="flex items-center gap-3">
+              {contextPlants.length > 0 && (
+                <label className="flex items-center gap-1.5 text-[10px]">
+                  <span>Focus Plant:</span>
+                  <select
+                    aria-label="Global Focus Plant"
+                    value={activePlantId}
+                    onChange={(e) => {
+                      const pid = e.target.value;
+                      setActivePlantId(pid);
+                      const found = contextPlants.find((p) => p.id === pid);
+                      if (found) setActivePlantName(found.scientific_name);
+                    }}
+                    className="bg-botanical-parchment-card border border-botanical-parchment-border rounded px-2 py-0.5 text-botanical-forest font-sans font-medium"
+                  >
+                    {contextPlants.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.scientific_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <span className="hidden sm:inline text-[10px] text-botanical-amber-deep">
+                Preclinical Research Intelligence
+              </span>
+            </div>
           </div>
           {children}
         </main>
       </div>
+      <AyurVoiceGlobalDock />
 
       {/* Nagoya Ethics Modal */}
       {showEthicsModal && (

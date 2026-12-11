@@ -18,6 +18,7 @@ import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
 import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
+import { useResearchContext } from "@/context/ResearchContext";
 
 const BioGlobe3D = dynamic(() => import("@/components/3d/BioGlobe3D"), {
   ssr: false,
@@ -32,9 +33,10 @@ const BioGlobe3D = dynamic(() => import("@/components/3d/BioGlobe3D"), {
 function BioGuardContent() {
   const searchParams = useSearchParams();
   const urlPlant = searchParams.get("plant");
+  const { activePlantId, setActivePlantId } = useResearchContext();
 
   const [plants, setPlants] = useState<any[]>([]);
-  const [selectedPlantId, setSelectedPlantId] = useState<string>(urlPlant || "PLANT_001");
+  const [selectedPlantId, setSelectedPlantId] = useState<string>(urlPlant || activePlantId || "PLANT_001");
   const [bioProfile, setBioProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedOcc, setSelectedOcc] = useState<any>(null);
@@ -131,7 +133,10 @@ function BioGuardContent() {
           </label>
           <select
             value={selectedPlantId}
-            onChange={(e) => setSelectedPlantId(e.target.value)}
+            onChange={(e) => {
+              setSelectedPlantId(e.target.value);
+              setActivePlantId(e.target.value);
+            }}
             className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 text-botanical-forest font-medium outline-none focus:border-botanical-amber"
           >
             {plants.map((p) => (

@@ -400,10 +400,11 @@ def test_ayurvoice_endpoints():
     assert q_resp.status_code == 200
     assert "Curcuma longa" in q_resp.json()["answer"]
 
-    # Tamil query
+    # Tamil query preserves Tamil response
     ta_resp = client.post("/api/v1/voice/query", json={"query": "மஞ்சள்", "language": "ta"})
     assert ta_resp.status_code == 200
-    assert "Curcuma longa" in ta_resp.json()["answer"]
+    assert "மஞ்சள்" in ta_resp.json()["answer"]
+    assert ta_resp.json()["language"] == "ta"
 
     # Safety boundary
     safe_resp = client.post("/api/v1/voice/query", json={"query": "Prescribe a dosage to cure my fever", "language": "en"})

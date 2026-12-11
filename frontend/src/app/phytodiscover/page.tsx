@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
+import VoiceNarrateButton from "@/components/VoiceNarrateButton";
+import { GitCompare } from "lucide-react";
 
 const FloatingMolecule = dynamic(() => import("@/components/3d/FloatingMolecule"), {
   ssr: false,
@@ -35,11 +39,13 @@ function PhytoDiscoverContent() {
   const [compounds, setCompounds] = useState<any[]>([]);
   const [selectedCompound, setSelectedCompound] = useState<any>(null);
   const [bioactivityData, setBioactivityData] = useState<any>(null);
+  const [allCompounds, setAllCompounds] = useState<any[]>([]);
+  const [compareCompound, setCompareCompound] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [compoundSearch, setCompoundSearch] = useState("");
   const [structMode, setStructMode] = useState<"3D" | "2D">("3D");
 
-  // Load plants on mount
+  // Load plants and full compounds catalog on mount
   useEffect(() => {
     fetch(`${API_BASE}/plants`)
       .then((res) => (res.ok ? res.json() : []))
@@ -47,6 +53,13 @@ function PhytoDiscoverContent() {
         setPlants(data);
       })
       .catch((err) => console.error("Error loading plants:", err));
+    fetch(`${API_BASE}/compounds`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        setAllCompounds(data);
+        if (data.length > 1) setCompareCompound(data[1]);
+      })
+      .catch(() => {});
   }, []);
 
   // Handle URL query parameter ?compound=...
@@ -247,7 +260,9 @@ function PhytoDiscoverContent() {
 
                       {structMode === "3D" ? (
                         <div className="w-full h-52">
-                          <FloatingMolecule compound={selectedCompound} className="w-full h-full" />
+                          <Scene3DErrorBoundary fallbackTitle="3D Molecular Conformer">
+                            <FloatingMolecule compound={selectedCompound} className="w-full h-full" />
+                          </Scene3DErrorBoundary>
                         </div>
                       ) : (
                         <div className="h-52 flex flex-col items-center justify-center">
@@ -274,13 +289,28 @@ function PhytoDiscoverContent() {
                     {/* Chemical Identity Metadata (7 cols) */}
                     <div className="md:col-span-7 space-y-3">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="font-serif text-2xl font-bold text-botanical-forest">
-                            {selectedCompound.name}
-                          </h2>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-botanical-forest text-botanical-parchment">
-                            {selectedCompound.data_source_state || "VERIFIED"}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <h2 className="font-serif text-2xl font-bold text-botanical-forest">
+                              {selectedCompound.name}
+                            </h2>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-botanical-forest text-botanical-parchment">
+                              {selectedCompound.data_source_state || "VERIFIED"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <SaveToWorkspaceButton
+                              itemType="Compound"
+                              entityId={selectedCompound.id}
+                              title={selectedCompound.name}
+                              subtitle={`PubChem CID: ${selectedCompound.pubchem_cid || "N/A"}`}
+                              url={`/phytodiscover?compound=${selectedCompound.id}`}
+                            />
+                            <VoiceNarrateButton
+                              text={`${selectedCompound.name}, a ${selectedCompound.chemical_class || "phytochemical"} with molecular weight ${selectedCompound.properties?.molecular_weight || "unknown"} grams per mole and LogP ${selectedCompound.properties?.logp ?? "unknown"}.`}
+                              label="Narrate"
+                            />
+                          </div>
                         </div>
                         <p className="text-xs text-botanical-charcoal-muted mt-0.5 italic">
                           {selectedCompound.iupac_name || "IUPAC nomenclature curated"}
@@ -396,6 +426,66 @@ function PhytoDiscoverContent() {
                     </div>
                   )}
                 </div>
+                {/* Compound Side-by-Side Comparison */}
+                {allCompounds.length > 1 && (
+                  <div className="p-6 rounded-xl bg-botanical-parchment-card border border-botanical-parchment-border shadow-specimen space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-botanical-parchment-border">
+                      <div className="flex items-center gap-2">
+                        <GitCompare className="w-4 h-4 text-botanical-amber" />
+                        <h3 className="font-serif text-base font-bold text-botanical-forest">
+                          Phytochemical Descriptor Comparison
+                        </h3>
+                      </div>
+                      <select
+                        value={compareCompound?.id || ""}
+                        onChange={(e) => setCompareCompound(allCompounds.find((c) => c.id === e.target.value) || null)}
+                        aria-label="Compare against compound"
+                        className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded px-2.5 py-1.5 text-botanical-forest"
+                      >
+                        {allCompounds.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            Compare with: {c.name} (CID: {c.pubchem_cid || "N/A"})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {compareCompound && (
+                      <div className="overflow-x-auto text-xs">
+                        <table className="w-full text-left">
+                          <thead>
+                            <tr className="border-b border-botanical-parchment-border text-[10px] font-mono uppercase text-botanical-charcoal-muted">
+                              <th className="py-2 px-2">Descriptor</th>
+                              <th className="py-2 px-2 text-botanical-forest">{selectedCompound.name}</th>
+                              <th className="py-2 px-2 text-botanical-amber-deep">{compareCompound.name}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-botanical-parchment-border font-mono text-[11px]">
+                            <tr>
+                              <td className="py-2 px-2 text-botanical-charcoal-muted">PubChem CID / Class</td>
+                              <td className="py-2 px-2">{selectedCompound.pubchem_cid} • {selectedCompound.chemical_class}</td>
+                              <td className="py-2 px-2">{compareCompound.pubchem_cid} • {compareCompound.chemical_class}</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-2 text-botanical-charcoal-muted">Molecular Weight</td>
+                              <td className="py-2 px-2">{selectedCompound.properties?.molecular_weight ?? "N/A"} g/mol</td>
+                              <td className="py-2 px-2">{compareCompound.properties?.molecular_weight ?? "N/A"} g/mol</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-2 text-botanical-charcoal-muted">cLogP / TPSA</td>
+                              <td className="py-2 px-2">{selectedCompound.properties?.logp ?? "N/A"} / {selectedCompound.properties?.tpsa ?? "N/A"} Å²</td>
+                              <td className="py-2 px-2">{compareCompound.properties?.logp ?? "N/A"} / {compareCompound.properties?.tpsa ?? "N/A"} Å²</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-2 text-botanical-charcoal-muted">HBD / HBA / Rot. Bonds</td>
+                              <td className="py-2 px-2">{selectedCompound.properties?.h_bond_donors ?? "-"} / {selectedCompound.properties?.h_bond_acceptors ?? "-"} / {selectedCompound.properties?.rotatable_bonds ?? "-"}</td>
+                              <td className="py-2 px-2">{compareCompound.properties?.h_bond_donors ?? "-"} / {compareCompound.properties?.h_bond_acceptors ?? "-"} / {compareCompound.properties?.rotatable_bonds ?? "-"}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <div className="p-12 text-center text-xs text-botanical-charcoal-muted bg-botanical-parchment-card rounded-xl border border-botanical-parchment-border">

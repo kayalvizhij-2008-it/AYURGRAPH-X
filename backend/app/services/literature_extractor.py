@@ -1,7 +1,8 @@
 import re
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from app.models.schemas import LiteratureSnippet, LiteratureReviewRequest
 from app.data.verified_dataset import VERIFIED_LITERATURE_SNIPPETS
+from app.db.database import db_store
 
 # Controlled vocabulary dictionaries for rule-based extraction
 KNOWN_PLANTS = {
@@ -17,7 +18,18 @@ KNOWN_PLANTS = {
     "tulsi": "Ocimum tenuiflorum",
     "zingiber officinale": "Zingiber officinale",
     "ginger": "Zingiber officinale",
-    "shunthi": "Zingiber officinale"
+    "shunthi": "Zingiber officinale",
+    "phyllanthus emblica": "Phyllanthus emblica",
+    "emblica officinalis": "Phyllanthus emblica",
+    "amalaki": "Phyllanthus emblica",
+    "terminalia bellirica": "Terminalia bellirica",
+    "bibhitaki": "Terminalia bellirica",
+    "terminalia chebula": "Terminalia chebula",
+    "haritaki": "Terminalia chebula",
+    "piper longum": "Piper longum",
+    "pippali": "Piper longum",
+    "piper nigrum": "Piper nigrum",
+    "maricha": "Piper nigrum",
 }
 
 KNOWN_COMPOUNDS = {
@@ -35,7 +47,11 @@ KNOWN_COMPOUNDS = {
     "ursolic acid": "Ursolic Acid",
     "6-gingerol": "6-Gingerol",
     "6-shogaol": "6-Shogaol",
-    "piperine": "Piperine"
+    "piperine": "Piperine",
+    "gallic acid": "Gallic Acid",
+    "ellagic acid": "Ellagic Acid",
+    "chebulinic acid": "Chebulinic Acid",
+    "piperlongumine": "Piperlongumine",
 }
 
 KNOWN_TARGETS = {
@@ -66,8 +82,26 @@ KNOWN_DISEASES = {
 
 class LiteratureExtractor:
     def __init__(self):
-        # In-memory store initialized with verified snippets
-        self.snippets: Dict[str, LiteratureSnippet] = {s.id: s for s in VERIFIED_LITERATURE_SNIPPETS}
+        # In-memory store initialized with verified snippets + hydrated SQLite reviews
+        self.snippets: Dict[str, LiteratureSnippet] = {s.id: s.model_copy(deep=True) for s in VERIFIED_LITERATURE_SNIPPETS}
+        persisted = db_store.load_literature_reviews()
+        for sid, rev in persisted.items():
+            if sid in self.snippets:
+                self.snippets[sid].verification_status = rev["verification_status"]
+                self.snippets[sid].annotated_by = rev["annotated_by"]
+                if rev["corrected_entities"] is not None:
+                    self.snippets[sid].extracted_entities = rev["corrected_entities"]
+
+    def check_duplicate(self, text: str, pmid: Optional[str] = None) -> Optional[str]:
+        """Detect duplicate snippets by PMID or high abstract similarity."""
+        norm_text = re.sub(r"\s+", " ", text.lower().strip())
+        for sid, snip in self.snippets.items():
+            if pmid and snip.pmid and pmid.replace("PMID:", "").strip() == snip.pmid.strip():
+                return sid
+            snip_norm = re.sub(r"\s+", " ", snip.abstract.lower().strip())
+            if norm_text and (norm_text in snip_norm or snip_norm in norm_text):
+                return sid
+        return None
 
     def extract_from_text(self, text: str) -> Dict[str, List[str]]:
         """Transparent rule-based NER extractor."""
@@ -120,6 +154,19 @@ class LiteratureExtractor:
             snippet.extracted_entities = req.corrected_entities
             snippet.verification_status = "Accepted"
             snippet.annotated_by = f"Researcher (Corrected: {req.reviewer_notes or 'Manual correction'})"
+
+        db_store.save_literature_review(
+            snippet_id=req.snippet_id,
+            verification_status=snippet.verification_status,
+            annotated_by=snippet.annotated_by or "Researcher",
+            corrected_entities=req.corrected_entities if req.action == "correct" else None,
+        )
+        db_store.record_knowledge_change(
+            source_name="Knowledge Miner Curation",
+            record_type="LiteratureReview",
+            entity_id=req.snippet_id,
+            summary=f"Snippet {req.snippet_id} marked '{snippet.verification_status}' by researcher review.",
+        )
 
         return {"success": True, "snippet": snippet}
 

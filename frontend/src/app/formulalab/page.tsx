@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
+import { GitCompare } from "lucide-react";
 
 const FormulaLab3D = dynamic(() => import("@/components/3d/FormulaLab3D"), {
   ssr: false,
@@ -33,6 +36,8 @@ function FormulaLabContent() {
 
   const [formulations, setFormulations] = useState<any[]>([]);
   const [selectedFormId, setSelectedFormId] = useState<string>(urlId || "FORM_001");
+  const [compareFormId, setCompareFormId] = useState<string>("FORM_002");
+  const [compareResult, setCompareResult] = useState<any>(null);
   const [analysis, setAnalysis] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -85,6 +90,14 @@ function FormulaLabContent() {
         setLoading(false);
       });
   }, [selectedFormId]);
+
+  useEffect(() => {
+    if (!selectedFormId || !compareFormId) return;
+    fetch(`${API_BASE}/formulations/compare?id_a=${selectedFormId}&id_b=${compareFormId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setCompareResult(d))
+      .catch(() => {});
+  }, [selectedFormId, compareFormId]);
 
   const handleCreateFormulation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,6 +179,13 @@ function FormulaLabContent() {
             </select>
           </div>
 
+          <SaveToWorkspaceButton
+            itemType="Formulation"
+            entityId={selectedFormId}
+            title={analysis?.name || selectedFormId}
+            subtitle={`${analysis?.ingredients?.length || 0} botanicals`}
+            url={`/formulalab?id=${selectedFormId}`}
+          />
           <button
             onClick={() => setShowAddModal(true)}
             className="px-3 py-2 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid flex items-center gap-1.5 transition-colors shrink-0 shadow-sm"
@@ -214,25 +234,27 @@ function FormulaLabContent() {
 
             {/* 3D Polyherbal Formulation Constellation */}
             <div className="mt-4">
-              <FormulaLab3D
-                herbs={analysis.ingredients.map((ing: any, i: number) => {
-                  const palette = [0x4caf50, 0x81c784, 0xc8833e, 0xdd6b20, 0x5d7a68];
-                  return {
-                    id: ing.name,
-                    name: ing.name,
-                    sanskrit: ing.scientific_name,
-                    role: ing.role || "Formulation Herb",
-                    color: palette[i % palette.length],
-                    hexCode: `#${palette[i % palette.length].toString(16).padStart(6, '0')}`,
-                    compounds: ing.compounds_count || 4,
-                  };
-                })}
-                removedHerbId={excludedIngredient}
-                onSelectHerb={(herbName) => {
-                  setExcludedIngredient(excludedIngredient === herbName ? null : herbName);
-                }}
-                className="w-full h-72 rounded-xl mb-4"
-              />
+              <Scene3DErrorBoundary fallbackTitle="3D Polyherbal Constellation">
+                <FormulaLab3D
+                  herbs={analysis.ingredients.map((ing: any, i: number) => {
+                    const palette = [0x4caf50, 0x81c784, 0xc8833e, 0xdd6b20, 0x5d7a68];
+                    return {
+                      id: ing.name,
+                      name: ing.name,
+                      sanskrit: ing.scientific_name || ing.name,
+                      role: ing.role || ing.part || "Formulation Herb",
+                      color: palette[i % palette.length],
+                      hexCode: `#${palette[i % palette.length].toString(16).padStart(6, '0')}`,
+                      compounds: ing.compounds_count ?? ing.compounds?.length ?? 0,
+                    };
+                  })}
+                  removedHerbId={excludedIngredient}
+                  onSelectHerb={(herbName) => {
+                    setExcludedIngredient(excludedIngredient === herbName ? null : herbName);
+                  }}
+                  className="w-full h-72 rounded-xl mb-4"
+                />
+              </Scene3DErrorBoundary>
             </div>
 
             {/* Ingredients Cards Grid with Interactive "Simulate Exclusion" Toggle */}
@@ -351,6 +373,55 @@ function FormulaLabContent() {
               </table>
             </div>
           </div>
+
+          {/* Formulation Side-by-Side Comparison */}
+          {formulations.length >= 2 && compareResult && (
+            <div className="p-6 rounded-xl bg-botanical-parchment-card border border-botanical-parchment-border shadow-specimen space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-botanical-parchment-border">
+                <div className="flex items-center gap-2">
+                  <GitCompare className="w-4 h-4 text-botanical-amber" />
+                  <h3 className="font-serif text-base font-bold text-botanical-forest">
+                    Polyherbal Formulation Comparison
+                  </h3>
+                </div>
+                <select
+                  value={compareFormId}
+                  onChange={(e) => setCompareFormId(e.target.value)}
+                  aria-label="Compare against formulation"
+                  className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded px-2.5 py-1.5 text-botanical-forest"
+                >
+                  {formulations.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      Compare against: {f.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-3.5 rounded-lg bg-botanical-parchment border border-botanical-parchment-border space-y-1.5">
+                  <div className="font-serif font-bold text-botanical-forest">{compareResult.formulation_a?.name}</div>
+                  <div className="text-[11px] text-botanical-charcoal-muted">
+                    {compareResult.formulation_a?.ingredient_count} herbs • Classes: {compareResult.formulation_a?.shared_classes?.join(", ")}
+                  </div>
+                  <div className="text-[11px]">
+                    <strong>Unique Compounds:</strong> {compareResult.unique_to_a?.join(", ") || "None"}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-lg bg-botanical-parchment border border-botanical-parchment-border space-y-1.5">
+                  <div className="font-serif font-bold text-botanical-forest">{compareResult.formulation_b?.name}</div>
+                  <div className="text-[11px] text-botanical-charcoal-muted">
+                    {compareResult.formulation_b?.ingredient_count} herbs • Classes: {compareResult.formulation_b?.shared_classes?.join(", ")}
+                  </div>
+                  <div className="text-[11px]">
+                    <strong>Unique Compounds:</strong> {compareResult.unique_to_b?.join(", ") || "None"}
+                  </div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-botanical-charcoal-muted">
+                Shared Phytochemicals: {compareResult.shared_compounds?.join(", ") || "None (complementary scaffolds)"} • {compareResult.note}
+              </div>
+            </div>
+          )}
 
           {/* Mandatory Scientific Synergy Disclaimer */}
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-3">

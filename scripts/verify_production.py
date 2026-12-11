@@ -72,12 +72,15 @@ def main():
         ("API: Compounds Catalog", f"{backend}/api/v1/compounds"),
         ("API: Targets Catalog", f"{backend}/api/v1/targets"),
         ("API: Pathways Catalog", f"{backend}/api/v1/pathways"),
-        ("API: Graph Topology", f"{backend}/api/v1/graph/data"),
+        ("API: Graph Topology", f"{backend}/api/v1/graph"),
         ("API: Global Search", f"{backend}/api/v1/search?q=ashwagandha"),
-        ("API: Literature Review", f"{backend}/api/v1/literature/miner"),
+        ("API: Literature Review", f"{backend}/api/v1/literature/snippets"),
         ("API: Polyherbal Formulations", f"{backend}/api/v1/formulations"),
-        ("API: Biodiversity Intel", f"{backend}/api/v1/biodiversity"),
+        ("API: Biodiversity Intel", f"{backend}/api/v1/biodiversity/PLANT_001"),
         ("API: Hypotheses Engine", f"{backend}/api/v1/hypotheses"),
+        ("API: Analytics Overview", f"{backend}/api/v1/analytics/overview"),
+        ("API: Evidence Gap Radar", f"{backend}/api/v1/analytics/gaps"),
+        ("API: Voice Status", f"{backend}/api/v1/voice/status"),
 
         # Frontend Route Checks
         ("Frontend: Homepage", f"{frontend}/"),

@@ -25,3 +25,15 @@ def get_evidence_pathway(
     Traditional Use -> Medicinal Plant -> Plant Part -> Phytochemical -> Biological Target -> Pathway -> Disease Evidence -> Research Hypothesis
     """
     return graph_engine.generate_pathway(plant_id, disease_id)
+
+@router.get("/simulate")
+def simulate_research_pathways(
+    plant_id: str = Query("PLANT_001", description="Starting Medicinal Plant ID"),
+    compound_id: Optional[str] = Query(None, description="Optional Phytochemical ID filter"),
+    target_id: Optional[str] = Query(None, description="Optional Biological Target ID filter")
+):
+    """
+    Research Pathway Simulator:
+    Explore all Plant -> Phytochemical -> Target -> Pathway -> Disease paths with missing-validation detection.
+    """
+    return graph_engine.simulate_paths(plant_id=plant_id, compound_id=compound_id, target_id=target_id)

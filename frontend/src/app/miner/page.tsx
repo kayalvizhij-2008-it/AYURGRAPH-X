@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
 
 const LiteratureMiner3D = dynamic(() => import("@/components/3d/LiteratureMiner3D"), {
   ssr: false,
@@ -166,14 +168,16 @@ export default function KnowledgeMinerPage() {
       </div>
 
       {/* 3D Literature Extraction Prism Visualizer */}
-      <LiteratureMiner3D
-        isScanning={isSearching}
-        plantCount={plantCount}
-        compoundCount={compoundCount}
-        targetCount={targetCount}
-        diseaseCount={diseaseCount}
-        className="w-full h-72 rounded-2xl"
-      />
+      <Scene3DErrorBoundary fallbackTitle="3D Literature Extraction Prism">
+        <LiteratureMiner3D
+          isScanning={isSearching}
+          plantCount={plantCount}
+          compoundCount={compoundCount}
+          targetCount={targetCount}
+          diseaseCount={diseaseCount}
+          className="w-full h-72 rounded-2xl"
+        />
+      </Scene3DErrorBoundary>
 
       {/* Two Columns: Live PubMed Literature Search & Interactive Extraction Workbench */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -268,7 +272,22 @@ export default function KnowledgeMinerPage() {
 
             {extractedResult && (
               <div className="p-3 rounded-lg bg-botanical-parchment border border-botanical-parchment-border space-y-2 text-xs">
-                <div className="font-semibold text-botanical-forest">Extraction Output (Awaiting Verification):</div>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-botanical-forest">Extraction Output (Unverified Candidate)</span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-botanical-amber/15 text-botanical-amber-deep">
+                    Score: {extractedResult.confidence_score ?? 0.5}
+                  </span>
+                </div>
+                {extractedResult.extraction_method && (
+                  <div className="text-[10px] font-mono text-botanical-charcoal-muted">
+                    Method: {extractedResult.extraction_method}
+                  </div>
+                )}
+                {extractedResult.duplicate_detected && (
+                  <div className="p-2 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                    Duplicate match detected with existing snippet <strong>{extractedResult.duplicate_snippet_id}</strong>.
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div>
                     <span className="text-botanical-charcoal-muted block">Plants:</span>

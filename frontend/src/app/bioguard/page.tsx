@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
 
 const BioGlobe3D = dynamic(() => import("@/components/3d/BioGlobe3D"), {
   ssr: false,
@@ -123,7 +125,7 @@ function BioGuardContent() {
         </div>
 
         {/* Species Selector */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs font-semibold text-botanical-charcoal shrink-0">
             Botanical Taxon:
           </label>
@@ -138,6 +140,13 @@ function BioGuardContent() {
               </option>
             ))}
           </select>
+          <SaveToWorkspaceButton
+            itemType="Plant"
+            entityId={selectedPlantId}
+            title={bioProfile?.scientific_name || selectedPlantId}
+            subtitle={`IUCN: ${bioProfile?.conservation_assessment?.status_code || "LC"}`}
+            url={`/bioguard?plant=${selectedPlantId}`}
+          />
         </div>
       </div>
 
@@ -199,6 +208,23 @@ function BioGuardContent() {
                 <span>Assessment Year: {bioProfile.conservation_assessment?.assessment_year || 2021}</span>
                 <span>Source: {bioProfile.conservation_assessment?.source}</span>
               </div>
+
+              {bioProfile.powo_taxonomy && (
+                <div className="p-2.5 rounded bg-botanical-parchment border border-botanical-parchment-border text-[11px] space-y-0.5">
+                  <div className="flex justify-between font-mono text-[10px] text-botanical-amber-deep">
+                    <span>Kew POWO Taxonomy</span>
+                    <span>{bioProfile.powo_source_state}</span>
+                  </div>
+                  <div className="text-botanical-forest font-semibold">
+                    {bioProfile.powo_taxonomy.name} • {bioProfile.powo_taxonomy.accepted ? "Accepted Name" : "Synonym"}
+                  </div>
+                  {bioProfile.powo_taxonomy.fqId && (
+                    <div className="text-[10px] font-mono text-botanical-charcoal-muted truncate">
+                      {bioProfile.powo_taxonomy.fqId}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Nagoya Protocol & Coordinate Protection Safeguard */}
@@ -255,13 +281,15 @@ function BioGuardContent() {
 
               {mapDimension === "3D" ? (
                 <div className="w-full h-72">
-                  <BioGlobe3D
-                    occurrences={bioProfile.occurrences || []}
-                    isSensitiveSpecies={bioProfile.is_sensitive_species || false}
-                    selectedOcc={selectedOcc}
-                    onSelectOcc={(occ) => setSelectedOcc(occ)}
-                    className="w-full h-full rounded-xl"
-                  />
+                  <Scene3DErrorBoundary fallbackTitle="3D Biodiversity Globe">
+                    <BioGlobe3D
+                      occurrences={bioProfile.occurrences || []}
+                      isSensitiveSpecies={bioProfile.is_sensitive_species || false}
+                      selectedOcc={selectedOcc}
+                      onSelectOcc={(occ) => setSelectedOcc(occ)}
+                      className="w-full h-full rounded-xl"
+                    />
+                  </Scene3DErrorBoundary>
                 </div>
               ) : (
                 /* Interactive Visual Geospatial Projection Map */

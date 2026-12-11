@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 export interface EvidenceTier3D {
   tier: number;
@@ -83,13 +84,18 @@ export default function EvidenceTrust3D({
 }: EvidenceTrust3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredTier, setHoveredTier] = useState<EvidenceTier3D | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 320;
+    const width = Math.max(container.clientWidth || 600, 280);
+    const height = Math.max(container.clientHeight || 320, 240);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0e281d, 0.02);
@@ -97,10 +103,17 @@ export default function EvidenceTrust3D({
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(0, 3, 16);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+    } catch {
+      setWebglOk(false);
+      return;
+    }
 
     // Lights
     const ambientLight = new THREE.AmbientLight(0xfbf9f4, 0.9);
@@ -280,9 +293,8 @@ export default function EvidenceTrust3D({
 
       // Subtle breathing pulse for each slab
       layerMeshes.forEach(({ mesh, tier }) => {
-        const isHovered = hoveredTier?.tier === tier.tier;
         const isSel = selectedTier === tier.tier;
-        const scaleBoost = isHovered ? 1.05 : isSel ? 1.03 : 1;
+        const scaleBoost = isSel ? 1.05 : 1;
         mesh.scale.set(scaleBoost, 1, scaleBoost);
       });
 
@@ -320,30 +332,54 @@ export default function EvidenceTrust3D({
       partGeo.dispose();
       partMat.dispose();
     };
-  }, [selectedTier, hoveredTier, onSelectTier]);
+  }, [selectedTier, onSelectTier]);
+
+  if (!webglOk) {
+    return (
+      <div className={`rounded-2xl bg-botanical-forest-deep border border-botanical-forest-mid p-6 text-botanical-parchment flex flex-col justify-center gap-3 ${className}`}>
+        <div className="text-xs font-mono text-botanical-amber uppercase text-center">6-Tier Evidence Hierarchy Selector</div>
+        <div className="flex flex-wrap gap-2 justify-center">
+          {EVIDENCE_TIERS.map((t) => (
+            <button
+              key={t.tier}
+              type="button"
+              onClick={() => onSelectTier?.(selectedTier === t.tier ? null : t.tier)}
+              className={`px-3 py-1.5 rounded text-xs font-mono border ${
+                selectedTier === t.tier
+                  ? "bg-botanical-amber text-botanical-forest-deep border-botanical-amber font-bold"
+                  : "bg-botanical-forest border-botanical-forest-light text-botanical-parchment"
+              }`}
+            >
+              Tier {t.tier} ({t.grade})
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={`relative ${className} bg-charcoal/70 border border-sage/20 shadow-2xl`}>
+    <div className={`relative ${className} bg-botanical-forest-deep border border-botanical-forest-mid shadow-2xl`}>
       <div ref={containerRef} className="w-full h-full cursor-grab" />
 
       {/* Floating 3D Badge Overlay */}
       <div className="absolute top-4 left-4 pointer-events-none flex items-center gap-2">
         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-        <span className="text-xs font-mono font-medium text-parchment/80 uppercase tracking-widest bg-forest/80 px-2.5 py-1 rounded-full border border-sage/30 backdrop-blur-md">
+        <span className="text-xs font-mono font-medium text-botanical-parchment/90 uppercase tracking-widest bg-botanical-forest/85 px-2.5 py-1 rounded-full border border-botanical-sage/30 backdrop-blur-md">
           3D Evidence Pyramid Strata (Click Tier to Filter)
         </span>
       </div>
 
       {hoveredTier && (
-        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-xs p-3.5 rounded-xl bg-forest/95 border border-sage/40 shadow-xl backdrop-blur-md pointer-events-none transition-all">
+        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-xs p-3.5 rounded-xl bg-botanical-forest/95 border border-botanical-sage/40 shadow-xl backdrop-blur-md pointer-events-none transition-all">
           <div className="flex items-center justify-between text-xs font-mono mb-1">
-            <span className="font-bold px-2 py-0.5 rounded text-charcoal font-semibold" style={{ backgroundColor: hoveredTier.hexCode }}>
+            <span className="font-bold px-2 py-0.5 rounded text-botanical-charcoal font-semibold" style={{ backgroundColor: hoveredTier.hexCode }}>
               {hoveredTier.grade} • Tier {hoveredTier.tier}
             </span>
-            <span className="text-parchment/70 font-mono text-xs">Weight: {(hoveredTier.weight * 100).toFixed(0)}%</span>
+            <span className="text-botanical-parchment/70 font-mono text-xs">Weight: {(hoveredTier.weight * 100).toFixed(0)}%</span>
           </div>
-          <div className="text-sm font-semibold text-parchment">{hoveredTier.label}</div>
-          <p className="text-xs text-parchment/70 mt-1 line-clamp-2 leading-relaxed">
+          <div className="text-sm font-semibold text-botanical-parchment">{hoveredTier.label}</div>
+          <p className="text-xs text-botanical-parchment/70 mt-1 line-clamp-2 leading-relaxed">
             {hoveredTier.description}
           </p>
         </div>

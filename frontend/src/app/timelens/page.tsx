@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 import {
   History,
   Calendar,
@@ -141,7 +142,9 @@ export default function TimeLensPage() {
       </div>
 
       {/* 3D Chronological Helix Visualizer */}
-      <TimeLens3D className="w-full h-80 rounded-2xl" />
+      <Scene3DErrorBoundary fallbackTitle="3D Chronological Helix">
+        <TimeLens3D className="w-full h-80 rounded-2xl" />
+      </Scene3DErrorBoundary>
 
       {/* Vertical Interactive Timeline */}
       <div className="relative pl-6 sm:pl-8 border-l-2 border-botanical-parchment-border space-y-8">

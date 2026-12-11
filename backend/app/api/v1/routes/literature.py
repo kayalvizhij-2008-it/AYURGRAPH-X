@@ -19,13 +19,20 @@ def get_snippets():
 
 @router.post("/extract")
 def extract_entities(req: ExtractRequest):
-    """Run rule-based transparent NER extraction on text."""
+    """Run rule-based transparent NER extraction on text with duplicate detection."""
     entities = literature_extractor.extract_from_text(req.text)
+    duplicate_id = literature_extractor.check_duplicate(req.text, req.pmid)
+    total_found = sum(len(v) for v in entities.values())
+    confidence_score = round(min(0.95, 0.35 + total_found * 0.12), 2) if total_found > 0 else 0.0
     return {
         "status": "Awaiting Human Verification",
         "title": req.title,
         "pmid": req.pmid,
         "extracted_entities": entities,
+        "extraction_method": "Transparent Controlled-Vocabulary Rule NER v2.0",
+        "confidence_score": confidence_score,
+        "duplicate_detected": duplicate_id is not None,
+        "duplicate_snippet_id": duplicate_id,
         "confidence": "Rule-Based Candidate (Unverified)"
     }
 

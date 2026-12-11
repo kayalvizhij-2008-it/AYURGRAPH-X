@@ -135,6 +135,70 @@ VERIFIED_EVIDENCE: Dict[str, EvidenceRecord] = {
         limitations="Whole-cell patch clamp electrophysiology in HEK293 cells expressing human TRPV1.",
         licence_info="British Pharmacological Society",
         retrieval_date="2026-11-06"
+    ),
+    "EVD_009": EvidenceRecord(
+        id="EVD_009",
+        source_name="Phytotherapy Research / PubMed",
+        source_url="https://pubmed.ncbi.nlm.nih.gov/12587689/",
+        identifier="PMID: 12587689",
+        publication_date="2003-02-01",
+        category=EvidenceCategory.PEER_REVIEWED_LITERATURE,
+        directness="Direct",
+        origin="Experimental",
+        confidence_grade="B",
+        supporting_text="Eugenol from Ocimum tenuiflorum leaf essential oil suppresses PTGS2 (COX-2) catalytic activity (IC50 = 9.5 uM) and macrophage prostaglandin E2 synthesis.",
+        contradictory_findings="Volatile phenylpropanoid exhibits dose-dependent mucosal irritation and rapid clearance.",
+        limitations="In vitro macrophage cell culture assay; standardized leaf essential oil yield varies by chemotype.",
+        licence_info="Peer-reviewed scholarly article",
+        retrieval_date="2026-11-06"
+    ),
+    "EVD_010": EvidenceRecord(
+        id="EVD_010",
+        source_name="Journal of Pharmacology and Experimental Therapeutics",
+        source_url="https://pubmed.ncbi.nlm.nih.gov/15383637/",
+        identifier="PMID: 15383637",
+        publication_date="2004-11-01",
+        category=EvidenceCategory.DIRECT_EXPERIMENTAL,
+        directness="Direct",
+        origin="Experimental",
+        confidence_grade="A",
+        supporting_text="Piperine activates and modulates TRPV1 ion channels (EC50 = 35.0 uM) and inhibits hepatic/intestinal UDP-glucuronosyltransferase and CYP3A4, explaining Yogavahi bioenhancement in Trikatu.",
+        contradictory_findings="CYP3A4 inhibition introduces potential herb-drug interaction risks with co-administered pharmaceuticals.",
+        limitations="Receptor modulation characterized in heterologous expression systems and microsomal preparations.",
+        licence_info="ASPET Open Access",
+        retrieval_date="2026-11-06"
+    ),
+    "EVD_011": EvidenceRecord(
+        id="EVD_011",
+        source_name="AYURGRAPH-X In Silico Target Screening",
+        source_url="https://cb.imsc.res.in/imppat/",
+        identifier="COMP-PRED-2026-011",
+        publication_date="2026-11-01",
+        category=EvidenceCategory.COMPUTATIONAL_PREDICTION,
+        directness="Indirect",
+        origin="Computational",
+        confidence_grade="D",
+        supporting_text="Computational pharmacophore and structural similarity screening flags Chebulinic Acid and Ellagic Acid as putative modulators of inflammatory kinase/eicosanoid cascades.",
+        contradictory_findings="High molecular weight and polar surface area (Chebulinic Acid TPSA = 447 A^2) predict negligible passive cellular membrane permeability without gut microbial metabolism to urolithins.",
+        limitations="In silico prediction only; requires wet-lab enzyme inhibition and microbial biotransformation assays.",
+        licence_info="CC BY 4.0 Exploratory Annotation",
+        retrieval_date="2026-11-06"
+    ),
+    "EVD_012": EvidenceRecord(
+        id="EVD_012",
+        source_name="AYURGRAPH-X Literature Miner (Candidate)",
+        source_url="https://pubmed.ncbi.nlm.nih.gov/36891044/",
+        identifier="PMID: 36891044",
+        publication_date="2023-04-15",
+        category=EvidenceCategory.MACHINE_EXTRACTED,
+        directness="Indirect",
+        origin="Literature",
+        confidence_grade="D",
+        supporting_text="Automated NLP rule-based entity extraction identified co-occurrence of Withaferin A, NFKB1, and TNF cytokine attenuation in beta-amyloid challenged primary cortical neurons.",
+        contradictory_findings="Machine-extracted co-occurrence awaits full curator verification of primary assay controls.",
+        limitations="Automated text-mining candidate; requires human-in-the-loop review before promotion to curated evidence.",
+        licence_info="Open Access Metadata",
+        retrieval_date="2026-11-06"
     )
 }
 
@@ -380,6 +444,207 @@ VERIFIED_PLANTS: List[Plant] = [
         data_source_state=DataSourceState.VERIFIED_SAMPLE,
         powo_id="urn:lsid:ipni.org:names:798380-1",
         gbif_taxon_key=2757280
+    ),
+    Plant(
+        id="PLANT_006",
+        scientific_name="Phyllanthus emblica",
+        family="Phyllanthaceae",
+        common_names=["Amla", "Indian Gooseberry", "Amalaki"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Amalaki (आमलकी)"},
+            {"language": "Hindi", "name": "Amla"},
+            {"language": "Tamil", "name": "Nellikai"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Emblica officinalis Gaertn.", status="Synonym")
+        ],
+        plant_parts=["Fruit", "Pericarp", "Seed"],
+        habitat_description="Mixed deciduous forests and cultivated orchards across tropical and subtropical South Asia.",
+        geographic_distribution=["India", "Sri Lanka", "Myanmar", "Southern China"],
+        conservation=ConservationAssessment(
+            status_code="LC",
+            status_label="Least Concern",
+            assessment_year=2021,
+            threat_summary="Widespread across wild deciduous belts and extensively cultivated in horticultural plantations.",
+            cultivation_recommendation="Promote grafted orchard cultivars to reduce harvesting pressure on wild forest stands.",
+            source="IUCN Red List / NMPB"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_009",
+                system="Ayurveda",
+                use_name="Rasayana & Chakshushya (Antioxidant Rejuvenative)",
+                traditional_indication="Oxidative stress, metabolic imbalance, digestive acidity, ocular support",
+                plant_part="Fruit Pericarp",
+                formulation_type="Triphala Churna & Chyawanprash",
+                source_citation="Charaka Samhita Sutrasthana 25",
+                evidence_id="EVD_011"
+            )
+        ],
+        compound_ids=["CMP_016", "CMP_017"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        powo_id="urn:lsid:ipni.org:names:353642-1",
+        gbif_taxon_key=5381660
+    ),
+    Plant(
+        id="PLANT_007",
+        scientific_name="Terminalia bellirica",
+        family="Combretaceae",
+        common_names=["Bibhitaki", "Baheda", "Belleric Myrobalan"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Bibhitaki (बिभीतकी)"},
+            {"language": "Hindi", "name": "Baheda"},
+            {"language": "Tamil", "name": "Thandrikkai"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Myrobalanus bellirica Gaertn.", status="Basionym")
+        ],
+        plant_parts=["Fruit Pericarp", "Bark"],
+        habitat_description="Moist and dry deciduous forests across the Indian subcontinent and Southeast Asia.",
+        geographic_distribution=["India", "Nepal", "Sri Lanka", "Thailand"],
+        conservation=ConservationAssessment(
+            status_code="LC",
+            status_label="Least Concern",
+            assessment_year=2020,
+            threat_summary="Broad forest distribution; localized unsustainable lopping of mature fruiting branches reported.",
+            cultivation_recommendation="Use non-destructive fallen fruit collection and agroforestry regeneration.",
+            source="IUCN / Botanical Survey of India"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_010",
+                system="Ayurveda",
+                use_name="Kasa-Shvasa & Virechanopaga (Respiratory & Laxative Adjuvant)",
+                traditional_indication="Cough, hoarseness, digestive sluggishness",
+                plant_part="Fruit Pericarp",
+                formulation_type="Triphala Churna",
+                source_citation="Bhavaprakasha Nighantu Haritakyadi Varga",
+                evidence_id="EVD_011"
+            )
+        ],
+        compound_ids=["CMP_016", "CMP_017"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        gbif_taxon_key=3189390
+    ),
+    Plant(
+        id="PLANT_008",
+        scientific_name="Terminalia chebula",
+        family="Combretaceae",
+        common_names=["Haritaki", "Chebulic Myrobalan", "Kadukkai"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Haritaki (हरीतकी)"},
+            {"language": "Hindi", "name": "Harad"},
+            {"language": "Tamil", "name": "Kadukkai"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Myrobalanus chebula (Retz.) Gaertn.", status="Synonym")
+        ],
+        plant_parts=["Fruit Pericarp"],
+        habitat_description="Sub-Himalayan tracts and deciduous forests up to 1,500 m elevation.",
+        geographic_distribution=["India", "Nepal", "Bangladesh", "Myanmar"],
+        conservation=ConservationAssessment(
+            status_code="VU",
+            status_label="Vulnerable (Regional Wild Harvesting Pressure)",
+            assessment_year=2021,
+            threat_summary="Heavy commercial collection of immature fruits for tannin and herbal markets limits natural regeneration in regional wild stands.",
+            cultivation_recommendation="Enforce rotational non-destructive harvesting and prioritize community agroforestry plots; exact wild coordinates masked.",
+            source="NMPB / Regional IUCN Threat Assessment"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_011",
+                system="Siddha / Ayurveda",
+                use_name="Anulomana & Kayakalpa (GI Motility & Rejuvenative)",
+                traditional_indication="Constipation, dyspepsia, metabolic sluggishness",
+                plant_part="Fruit Pericarp",
+                formulation_type="Triphala Churna & Kadukkai Lehyam",
+                source_citation="Charaka Samhita Chikitsasthana 1.1",
+                evidence_id="EVD_011"
+            )
+        ],
+        compound_ids=["CMP_016", "CMP_017", "CMP_018"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        gbif_taxon_key=3189388
+    ),
+    Plant(
+        id="PLANT_009",
+        scientific_name="Piper longum",
+        family="Piperaceae",
+        common_names=["Pippali", "Long Pepper", "Thippili"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Pippali (पिप्पली)"},
+            {"language": "Hindi", "name": "Pipli"},
+            {"language": "Tamil", "name": "Thippili"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Chavica roxburghii Miq.", status="Synonym")
+        ],
+        plant_parts=["Fruit Spike", "Root (Pippalimoola)"],
+        habitat_description="Humid evergreen and semi-evergreen forest understories in Northeast India and Western Ghats.",
+        geographic_distribution=["India (Assam, Kerala, Tamil Nadu)", "Sri Lanka", "Indonesia"],
+        conservation=ConservationAssessment(
+            status_code="LC",
+            status_label="Least Concern (Wild Root Harvest Monitored)",
+            assessment_year=2020,
+            threat_summary="Widely cultivated for spikes, though wild root (Pippalimoola) harvesting degrades native understory patches.",
+            cultivation_recommendation="Source cultivated spikes and tissue-propagated planting stock.",
+            source="NMPB / POWO"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_012",
+                system="Ayurveda",
+                use_name="Deepana & Yogavahi (Bioavailability Enhancer & Respiratory)",
+                traditional_indication="Asthma, cough, impaired digestion, bioenhancement",
+                plant_part="Fruit Spike",
+                formulation_type="Trikatu Churna & Vardhamana Pippali",
+                source_citation="Sushruta Samhita Sutrasthana 38",
+                evidence_id="EVD_010"
+            )
+        ],
+        compound_ids=["CMP_015", "CMP_019"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        gbif_taxon_key=3086338
+    ),
+    Plant(
+        id="PLANT_010",
+        scientific_name="Piper nigrum",
+        family="Piperaceae",
+        common_names=["Black Pepper", "Maricha", "Milagu"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Maricha (मरिच)"},
+            {"language": "Hindi", "name": "Kali Mirch"},
+            {"language": "Tamil", "name": "Milagu"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Piper aromaticum Lam.", status="Synonym")
+        ],
+        plant_parts=["Fruit (Peppercorn)"],
+        habitat_description="Humid tropical evergreen vines native to the Malabar Coast / Western Ghats.",
+        geographic_distribution=["India (Kerala, Karnataka)", "Vietnam", "Indonesia", "Brazil"],
+        conservation=ConservationAssessment(
+            status_code="LC",
+            status_label="Least Concern",
+            assessment_year=2021,
+            threat_summary="Globally cultivated spice crop; wild landraces in Western Ghats merit germplasm conservation.",
+            cultivation_recommendation="Sustain shaded polyculture cultivation in native Western Ghats agroecosystems.",
+            source="IUCN / POWO"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_013",
+                system="Ayurveda / Siddha",
+                use_name="Pachana & Pramathi (Digestive & Channel Clearing)",
+                traditional_indication="Digestive sluggishness, catarrh, metabolic clearance",
+                plant_part="Fruit",
+                formulation_type="Trikatu Churna",
+                source_citation="Sushruta Samhita Sutrasthana 38:58",
+                evidence_id="EVD_010"
+            )
+        ],
+        compound_ids=["CMP_015"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        gbif_taxon_key=3086357
     )
 ]
 
@@ -828,7 +1093,7 @@ VERIFIED_COMPOUNDS: List[Compound] = [
             tpsa=38.8,
             rotatable_bonds=4
         ),
-        plant_sources=["PLANT_005"], # Co-administered in polyherbal formulations
+        plant_sources=["PLANT_005", "PLANT_009", "PLANT_010"], # Co-administered and native to Piper spp.
         plant_parts_detected=["Fruit"],
         bioactivities=[
             BioactivityRecord(
@@ -846,6 +1111,89 @@ VERIFIED_COMPOUNDS: List[Compound] = [
                 is_experimental=True
             )
         ],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE
+    ),
+    Compound(
+        id="CMP_016",
+        name="Gallic Acid",
+        iupac_name="3,4,5-trihydroxybenzoic acid",
+        canonical_smiles="C1=C(C=C(C(=C1O)O)O)C(=O)O",
+        pubchem_cid=370,
+        chembl_id="CHEMBL288114",
+        chemical_class="Hydrolyzable Tannin / Phenolic Acid",
+        properties=ChemicalProperty(
+            molecular_weight=170.12,
+            logp=0.7,
+            h_bond_donors=4,
+            h_bond_acceptors=5,
+            tpsa=98.0,
+            rotatable_bonds=1
+        ),
+        plant_sources=["PLANT_006", "PLANT_007", "PLANT_008"],
+        plant_parts_detected=["Fruit Pericarp"],
+        bioactivities=[],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE
+    ),
+    Compound(
+        id="CMP_017",
+        name="Ellagic Acid",
+        iupac_name="6,7,13,14-tetrahydroxy-2,9-dioxatetracyclo[6.6.2.04,16.011,15]hexadeca-1(15),4,6,8(16),11,13-hexaene-3,10-dione",
+        canonical_smiles="C1=C2C3=C(C(=C1O)O)OC(=O)C4=CC(=C(C(=C43)OC2=O)O)O",
+        pubchem_cid=5281855,
+        chembl_id="CHEMBL6246",
+        chemical_class="Polyphenol Dilactone",
+        properties=ChemicalProperty(
+            molecular_weight=302.19,
+            logp=1.1,
+            h_bond_donors=4,
+            h_bond_acceptors=8,
+            tpsa=134.0,
+            rotatable_bonds=0
+        ),
+        plant_sources=["PLANT_006", "PLANT_007", "PLANT_008"],
+        plant_parts_detected=["Fruit Pericarp"],
+        bioactivities=[],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE
+    ),
+    Compound(
+        id="CMP_018",
+        name="Chebulinic Acid",
+        iupac_name="2-[(4R,5S,7R,8R,11S,12S,13R,21S)-13,17,18-trihydroxy-2,10,14-trioxo-5,21-bis[(3,4,5-trihydroxybenzoyl)oxy]-7-[(3,4,5-trihydroxybenzoyl)oxymethyl]-3,6,9,15-tetraoxatetracyclo[10.7.1.14,8.016,20]henicosa-1(19),16(20),17-trien-11-yl]acetic acid",
+        canonical_smiles="C1=C(C=C(C(=C1O)O)O)C(=O)OCC2C3C(C(C(O2)OC(=O)C4=CC(=C(C(=C4)O)O)O)OC(=O)C5=CC(=C(C6=C5C(C(C(=O)O3)CC(=O)O)C(C(=O)O6)O)O)O)OC(=O)C7=CC(=C(C(=C7)O)O)O",
+        pubchem_cid=99937814,
+        chemical_class="Ellagitannin",
+        properties=ChemicalProperty(
+            molecular_weight=956.7,
+            logp=0.7,
+            h_bond_donors=13,
+            h_bond_acceptors=27,
+            tpsa=447.0,
+            rotatable_bonds=12
+        ),
+        plant_sources=["PLANT_008"],
+        plant_parts_detected=["Fruit Pericarp"],
+        bioactivities=[],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE
+    ),
+    Compound(
+        id="CMP_019",
+        name="Piperlongumine",
+        iupac_name="1-[(E)-3-(3,4,5-trimethoxyphenyl)prop-2-enoyl]-2,3-dihydropyridin-6-one",
+        canonical_smiles="COC1=CC(=CC(=C1OC)OC)C=CC(=O)N2CCC=CC2=O",
+        pubchem_cid=637858,
+        chembl_id="CHEMBL240644",
+        chemical_class="Alkaloid Amide",
+        properties=ChemicalProperty(
+            molecular_weight=317.34,
+            logp=2.1,
+            h_bond_donors=0,
+            h_bond_acceptors=5,
+            tpsa=65.1,
+            rotatable_bonds=5
+        ),
+        plant_sources=["PLANT_009"],
+        plant_parts_detected=["Fruit Spike", "Root"],
+        bioactivities=[],
         data_source_state=DataSourceState.VERIFIED_SAMPLE
     )
 ]
@@ -1021,12 +1369,12 @@ VERIFIED_FORMULATIONS: List[Formulation] = [
         reference_text="Charaka Samhita Chikitsasthana 1.2:18",
         traditional_indications=["Rasayana", "Deepana", "Chakshushya (Eye health)", "Vibandha (Constipation)"],
         ingredients=[
-            FormulationIngredient(plant_id="PLANT_001", scientific_name="Phyllanthus emblica (Amalaki)", plant_part="Dried Pericarp", proportion="1 part"),
-            FormulationIngredient(plant_id="PLANT_002", scientific_name="Terminalia bellirica (Bibhitaki)", plant_part="Dried Pericarp", proportion="1 part"),
-            FormulationIngredient(plant_id="PLANT_003", scientific_name="Terminalia chebula (Haritaki)", plant_part="Dried Pericarp", proportion="1 part")
+            FormulationIngredient(plant_id="PLANT_006", scientific_name="Phyllanthus emblica (Amalaki)", plant_part="Dried Pericarp", proportion="1 part"),
+            FormulationIngredient(plant_id="PLANT_007", scientific_name="Terminalia bellirica (Bibhitaki)", plant_part="Dried Pericarp", proportion="1 part"),
+            FormulationIngredient(plant_id="PLANT_008", scientific_name="Terminalia chebula (Haritaki)", plant_part="Dried Pericarp", proportion="1 part")
         ],
         compound_count=18,
-        shared_compounds=["Gallic Acid", "Ellagic Acid", "Chebulic Acid", "Corilagin"]
+        shared_compounds=["Gallic Acid", "Ellagic Acid", "Hydrolyzable Tannins"]
     ),
     Formulation(
         id="FORM_002",
@@ -1036,8 +1384,8 @@ VERIFIED_FORMULATIONS: List[Formulation] = [
         traditional_indications=["Deepana (Kindling digestion)", "Shvasa (Asthma)", "Agni Mandya", "Bioenhancement (Yogavahi)"],
         ingredients=[
             FormulationIngredient(plant_id="PLANT_005", scientific_name="Zingiber officinale (Shunthi)", plant_part="Dried Rhizome", proportion="1 part"),
-            FormulationIngredient(plant_id="PLANT_004", scientific_name="Piper nigrum (Maricha)", plant_part="Fruit", proportion="1 part"),
-            FormulationIngredient(plant_id="PLANT_004", scientific_name="Piper longum (Pippali)", plant_part="Fruit", proportion="1 part")
+            FormulationIngredient(plant_id="PLANT_010", scientific_name="Piper nigrum (Maricha)", plant_part="Fruit", proportion="1 part"),
+            FormulationIngredient(plant_id="PLANT_009", scientific_name="Piper longum (Pippali)", plant_part="Fruit", proportion="1 part")
         ],
         compound_count=12,
         shared_compounds=["Piperine", "6-Gingerol", "Piperlongumine"]

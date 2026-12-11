@@ -38,6 +38,9 @@ def generate_dossier(
             "plant_id": plant.id,
             "scientific_name": plant.scientific_name,
             "family": plant.family,
+            "plant_parts": plant.plant_parts,
+            "traditional_names": plant.traditional_names,
+            "conservation": plant.conservation.model_dump() if plant.conservation else None,
             "disease_id": disease.id,
             "disease_name": disease.name,
             "therapeutic_area": disease.therapeutic_area

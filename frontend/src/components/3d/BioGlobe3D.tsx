@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 interface BioGlobe3DProps {
   occurrences: any[];
@@ -20,17 +21,19 @@ export default function BioGlobe3D({
 }: BioGlobe3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredPin, setHoveredPin] = useState<any>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
       return;
     }
 
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 450;
-    const height = container.clientHeight || 280;
+    const width = Math.max(container.clientWidth || 450, 280);
+    const height = Math.max(container.clientHeight || 280, 240);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
@@ -41,8 +44,10 @@ export default function BioGlobe3D({
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "default" });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
       container.appendChild(renderer.domElement);
     } catch {
+      setWebglOk(false);
       return;
     }
 
@@ -272,6 +277,17 @@ export default function BioGlobe3D({
       });
     };
   }, [occurrences, isSensitiveSpecies, selectedOcc, onSelectOcc]);
+
+  if (!webglOk) {
+    return (
+      <div className={`rounded-xl bg-botanical-forest-deep border border-botanical-forest-mid p-6 text-botanical-parchment flex flex-col justify-center items-center text-center gap-2 h-64 ${className}`}>
+        <div className="text-xs font-mono text-botanical-amber uppercase">3D Globe Fallback ({occurrences.length} Occurrence Points)</div>
+        <p className="text-xs text-botanical-sage-light/80 max-w-sm">
+          WebGL is unavailable in this environment. Switch to the 2D Projection toggle above to inspect occurrence pins.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={`relative rounded-xl overflow-hidden bg-botanical-forest-deep border border-botanical-forest-mid ${className}`}>

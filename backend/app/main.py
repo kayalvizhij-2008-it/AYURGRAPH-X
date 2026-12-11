@@ -15,6 +15,9 @@ from app.api.v1.routes.hypotheses import router as hypotheses_router
 from app.api.v1.routes.evidence import router as evidence_router
 from app.api.v1.routes.search import router as search_router
 from app.api.v1.routes.dossier import router as dossier_router
+from app.api.v1.routes.analytics import router as analytics_router
+from app.api.v1.routes.workspace import router as workspace_router
+from app.api.v1.routes.voice import router as voice_router
 
 from app.data.verified_dataset import (
     VERIFIED_PLANTS, VERIFIED_COMPOUNDS, VERIFIED_TARGETS,
@@ -51,6 +54,9 @@ app.include_router(hypotheses_router, prefix=settings.API_V1_PREFIX)
 app.include_router(evidence_router, prefix=settings.API_V1_PREFIX)
 app.include_router(search_router, prefix=settings.API_V1_PREFIX)
 app.include_router(dossier_router, prefix=settings.API_V1_PREFIX)
+app.include_router(analytics_router, prefix=settings.API_V1_PREFIX)
+app.include_router(workspace_router, prefix=settings.API_V1_PREFIX)
+app.include_router(voice_router, prefix=settings.API_V1_PREFIX)
 
 @app.get("/")
 def root():

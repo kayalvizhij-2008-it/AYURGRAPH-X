@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 interface FloatingMoleculeProps {
   compound: any;
@@ -22,17 +23,19 @@ export default function FloatingMolecule({
 }: FloatingMoleculeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredAtom, setHoveredAtom] = useState<string | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
       return;
     }
 
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 360;
-    const height = container.clientHeight || 260;
+    const width = Math.max(container.clientWidth || 360, 220);
+    const height = Math.max(container.clientHeight || 260, 190);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
@@ -43,8 +46,10 @@ export default function FloatingMolecule({
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "default" });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
       container.appendChild(renderer.domElement);
     } catch {
+      setWebglOk(false);
       return;
     }
 
@@ -278,6 +283,23 @@ export default function FloatingMolecule({
       });
     };
   }, [compound]);
+
+  if (!webglOk) {
+    return (
+      <div className={`rounded-xl bg-botanical-parchment border border-botanical-parchment-border p-4 flex flex-col items-center justify-center text-center h-48 sm:h-56 ${className}`}>
+        {compound?.pubchem_cid ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${compound.pubchem_cid}/PNG`}
+            alt={compound.name}
+            className="max-h-40 object-contain"
+          />
+        ) : (
+          <span className="text-xs text-botanical-charcoal-muted">WebGL unavailable; 2D PubChem structure pending</span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`relative rounded-xl overflow-hidden bg-white/80 border border-botanical-parchment-border shadow-inner ${className}`}>

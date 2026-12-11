@@ -4,21 +4,18 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Network,
-  Filter,
-  Maximize2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Search,
   Info,
   X,
-  ExternalLink,
-  Layers,
-  ArrowRight
+  ArrowRight,
+  Download
 } from "lucide-react";
 import cytoscape from "cytoscape";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 
 const ScientificGraph3D = dynamic(() => import("@/components/3d/ScientificGraph3D"), {
   ssr: false,
@@ -52,6 +49,7 @@ export default function EthnoGraphPage() {
   const [nodeSearchQuery, setNodeSearchQuery] = useState("");
   const [currentLayout, setCurrentLayout] = useState<string>("cose");
   const [viewDimension, setViewDimension] = useState<"2D" | "3D">("3D");
+  const [guidedPlantId, setGuidedPlantId] = useState<string>("");
 
   useEffect(() => {
     fetch(`${API_BASE}/graph`)
@@ -207,9 +205,23 @@ export default function EthnoGraphPage() {
 
   const handleNodeSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cyRef.current || !nodeSearchQuery.trim()) return;
+    if (!nodeSearchQuery.trim()) return;
 
     const query = nodeSearchQuery.toLowerCase().trim();
+    if (viewDimension === "3D" && graphData?.nodes) {
+      const hit = graphData.nodes.find(
+        (n: any) =>
+          (n.label || "").toLowerCase().includes(query) ||
+          (n.id || "").toLowerCase().includes(query)
+      );
+      if (hit) {
+        setSelectedEntity(hit);
+        setSelectedEdge(null);
+      }
+      return;
+    }
+
+    if (!cyRef.current) return;
     const matched = cyRef.current.nodes().filter((n) => {
       const label = (n.data("label") || "").toLowerCase();
       const id = (n.data("id") || "").toLowerCase();
@@ -225,6 +237,31 @@ export default function EthnoGraphPage() {
         zoom: 1.5,
       });
       setSelectedEntity(targetNode.data("raw"));
+      setSelectedEdge(null);
+    }
+  };
+
+  const handleExportGraph = () => {
+    if (!graphData) return;
+    const blob = new Blob([JSON.stringify(graphData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ayurgraph_ethnograph_${filterType.toLowerCase()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const plantNodes = (graphData?.nodes || []).filter((n: any) => n.entity_type === "Plant");
+
+  const handleGuidedPlantSelect = (plantId: string) => {
+    setGuidedPlantId(plantId);
+    if (!plantId) return;
+    const node = plantNodes.find((n: any) => n.id === plantId);
+    if (node) {
+      setSelectedEntity(node);
       setSelectedEdge(null);
     }
   };
@@ -246,22 +283,46 @@ export default function EthnoGraphPage() {
           </p>
         </div>
 
-        {/* In-Graph Search Bar */}
-        <form onSubmit={handleNodeSearch} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={nodeSearchQuery}
-            onChange={(e) => setNodeSearchQuery(e.target.value)}
-            placeholder="Focus node in graph..."
-            className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-1.5 outline-none focus:border-botanical-amber text-botanical-forest"
-          />
-          <button
-            type="submit"
-            className="px-3 py-1.5 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid"
+        {/* In-Graph Search, Guided Discovery & Export */}
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={handleNodeSearch} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={nodeSearchQuery}
+              onChange={(e) => setNodeSearchQuery(e.target.value)}
+              placeholder="Focus node in 2D/3D graph..."
+              className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-1.5 outline-none focus:border-botanical-amber text-botanical-forest"
+            />
+            <button
+              type="submit"
+              className="px-3 py-1.5 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid"
+            >
+              Locate
+            </button>
+          </form>
+          <select
+            value={guidedPlantId}
+            onChange={(e) => handleGuidedPlantSelect(e.target.value)}
+            aria-label="Guided Discovery Plant"
+            className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-2.5 py-1.5 text-botanical-forest"
           >
-            Locate
+            <option value="">Guided Discovery: Pick Plant...</option>
+            {plantNodes.map((p: any) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleExportGraph}
+            disabled={!graphData}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-botanical-amber text-botanical-forest-deep text-xs font-semibold hover:bg-botanical-amber-glow disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export JSON</span>
           </button>
-        </form>
+        </div>
       </div>
 
       {/* Filter Ribbon & Layout Switcher */}
@@ -384,17 +445,24 @@ export default function EthnoGraphPage() {
             </div>
           ) : viewDimension === "3D" && graphData ? (
             <div className="flex-1 w-full h-[580px]">
-              <ScientificGraph3D
-                nodes={graphData.nodes || []}
-                edges={graphData.edges || []}
-                selectedEntityId={selectedEntity?.id}
-                filterType={filterType}
-                onSelectNode={(node) => {
-                  setSelectedEntity(node);
-                  setSelectedEdge(null);
-                }}
-                className="w-full h-full"
-              />
+              <Scene3DErrorBoundary fallbackTitle="3D Knowledge Constellation">
+                <ScientificGraph3D
+                  nodes={graphData.nodes || []}
+                  edges={graphData.edges || []}
+                  selectedEntityId={selectedEntity?.id}
+                  filterType={filterType}
+                  onSelectNode={(node) => {
+                    setSelectedEntity(node);
+                    setSelectedEdge(null);
+                  }}
+                  onSelectEdge={(edge) => {
+                    setSelectedEdge(edge);
+                    setSelectedEntity(null);
+                  }}
+                  onFallbackTo2D={() => setViewDimension("2D")}
+                  className="w-full h-full"
+                />
+              </Scene3DErrorBoundary>
             </div>
           ) : (
             <div ref={containerRef} className="flex-1 w-full h-[580px] bg-parchment-grid" />

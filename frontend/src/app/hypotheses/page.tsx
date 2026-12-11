@@ -12,10 +12,15 @@ import {
   ChevronDown,
   ChevronUp,
   Printer,
-  Filter
+  Filter,
+  Plus,
+  GitCompare
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
+import VoiceNarrateButton from "@/components/VoiceNarrateButton";
 
 const HypothesisRadar3D = dynamic(() => import("@/components/3d/HypothesisRadar3D"), {
   ssr: false,
@@ -29,21 +34,46 @@ const HypothesisRadar3D = dynamic(() => import("@/components/3d/HypothesisRadar3
 
 export default function HypothesisStudioPage() {
   const [hypotheses, setHypotheses] = useState<any[]>([]);
+  const [plants, setPlants] = useState<any[]>([]);
+  const [compounds, setCompounds] = useState<any[]>([]);
+  const [targets, setTargets] = useState<any[]>([]);
+  const [pathways, setPathways] = useState<any[]>([]);
+  const [diseases, setDiseases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedHypothesis, setSelectedHypothesis] = useState<any>(null);
+  const [compareHypothesis, setCompareHypothesis] = useState<any>(null);
   const [showDossierModal, setShowDossierModal] = useState(false);
   const [dossierData, setDossierData] = useState<any>(null);
   const [generatingDossier, setGeneratingDossier] = useState(false);
   const [plantFilter, setPlantFilter] = useState<string>("ALL");
 
+  // Custom Hypothesis Builder
+  const [showBuilder, setShowBuilder] = useState(false);
+  const [customQuestion, setCustomQuestion] = useState("");
+  const [cPlantId, setCPlantId] = useState("PLANT_001");
+  const [cCompoundId, setCCompoundId] = useState("CMP_001");
+  const [cTargetId, setCTargetId] = useState("TGT_001");
+  const [cPathwayId, setCPathwayId] = useState("PW_001");
+  const [cDiseaseId, setCDiseaseId] = useState("DIS_001");
+
   useEffect(() => {
-    fetch(`${API_BASE}/hypotheses`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        setHypotheses(data);
-        if (data.length > 0) {
-          setSelectedHypothesis(data[0]);
-        }
+    Promise.all([
+      fetch(`${API_BASE}/hypotheses`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${API_BASE}/plants`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${API_BASE}/compounds`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${API_BASE}/targets`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${API_BASE}/pathways`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${API_BASE}/pathways/diseases`).then((r) => (r.ok ? r.json() : [])),
+    ])
+      .then(([hyps, p, c, t, pw, d]) => {
+        setHypotheses(hyps);
+        setPlants(p);
+        setCompounds(c);
+        setTargets(t);
+        setPathways(pw);
+        setDiseases(d);
+        if (hyps.length > 0) setSelectedHypothesis(hyps[0]);
+        if (hyps.length > 1) setCompareHypothesis(hyps[1]);
         setLoading(false);
       })
       .catch((err) => {
@@ -51,6 +81,33 @@ export default function HypothesisStudioPage() {
         setLoading(false);
       });
   }, []);
+
+  const handleSynthesizeCustom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API_BASE}/hypotheses/custom`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          research_question: customQuestion,
+          plant_id: cPlantId,
+          compound_id: cCompoundId,
+          target_id: cTargetId,
+          pathway_id: cPathwayId,
+          disease_id: cDiseaseId,
+        }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setHypotheses((prev) => [created, ...prev.filter((h) => h.id !== created.id)]);
+        setSelectedHypothesis(created);
+        setPlantFilter("ALL");
+        setShowBuilder(false);
+      }
+    } catch (err) {
+      console.error("Custom hypothesis error:", err);
+    }
+  };
 
   const filteredHypotheses = hypotheses.filter((h) => {
     if (plantFilter === "ALL") return true;
@@ -110,8 +167,8 @@ export default function HypothesisStudioPage() {
           </p>
         </div>
 
-        {/* Filter by Plant */}
-        <div className="flex items-center gap-2 self-start md:self-auto">
+        {/* Filter by Plant + Custom Hypothesis Builder */}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <label className="text-xs font-semibold text-botanical-charcoal shrink-0">
             Filter Botanical:
           </label>
@@ -126,12 +183,63 @@ export default function HypothesisStudioPage() {
             className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 text-botanical-forest font-medium outline-none focus:border-botanical-amber"
           >
             <option value="ALL">All Botanical Taxa</option>
-            <option value="PLANT_001">Withania somnifera (Ashwagandha)</option>
-            <option value="PLANT_002">Curcuma longa (Turmeric)</option>
-            <option value="PLANT_005">Zingiber officinale (Ginger)</option>
+            {plants.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.scientific_name} ({p.common_names?.[0] || p.family})
+              </option>
+            ))}
           </select>
+          <button
+            type="button"
+            onClick={() => setShowBuilder((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid"
+          >
+            <Plus className="w-3.5 h-3.5 text-botanical-amber" />
+            <span>{showBuilder ? "Close Builder" : "New Hypothesis"}</span>
+          </button>
         </div>
       </div>
+
+      {/* Custom Hypothesis Builder */}
+      {showBuilder && (
+        <form
+          onSubmit={handleSynthesizeCustom}
+          className="p-6 rounded-xl bg-botanical-parchment-card border border-botanical-amber/40 shadow-specimen space-y-4 text-xs"
+        >
+          <div className="font-serif text-base font-bold text-botanical-forest">
+            Synthesize & Score Custom Research Hypothesis
+          </div>
+          <input
+            type="text"
+            value={customQuestion}
+            onChange={(e) => setCustomQuestion(e.target.value)}
+            placeholder="Research question (e.g. Does Gedunin inhibit HSP90AA1 client folding in neuroinflammation?)"
+            className="w-full bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 outline-none focus:border-botanical-amber"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <select value={cPlantId} onChange={(e) => setCPlantId(e.target.value)} className="bg-botanical-parchment border border-botanical-parchment-border rounded px-2 py-2">
+              {plants.map((p) => <option key={p.id} value={p.id}>{p.scientific_name}</option>)}
+            </select>
+            <select value={cCompoundId} onChange={(e) => setCCompoundId(e.target.value)} className="bg-botanical-parchment border border-botanical-parchment-border rounded px-2 py-2">
+              {compounds.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <select value={cTargetId} onChange={(e) => setCTargetId(e.target.value)} className="bg-botanical-parchment border border-botanical-parchment-border rounded px-2 py-2">
+              {targets.map((t) => <option key={t.id} value={t.id}>{t.gene_symbol}</option>)}
+            </select>
+            <select value={cPathwayId} onChange={(e) => setCPathwayId(e.target.value)} className="bg-botanical-parchment border border-botanical-parchment-border rounded px-2 py-2">
+              {pathways.map((pw) => <option key={pw.id} value={pw.id}>{pw.name}</option>)}
+            </select>
+            <select value={cDiseaseId} onChange={(e) => setCDiseaseId(e.target.value)} className="bg-botanical-parchment border border-botanical-parchment-border rounded px-2 py-2">
+              {diseases.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" className="px-4 py-2 rounded bg-botanical-amber text-botanical-forest-deep font-semibold hover:bg-botanical-amber-glow">
+              Score & Evaluate Hypothesis
+            </button>
+          </div>
+        </form>
+      )}
 
       {loading ? (
         <div className="p-12 text-center text-xs text-botanical-charcoal-muted">
@@ -225,7 +333,18 @@ export default function HypothesisStudioPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SaveToWorkspaceButton
+                      itemType="Hypothesis"
+                      entityId={selectedHypothesis.id}
+                      title={`${selectedHypothesis.compound_name} → ${selectedHypothesis.target_name}`}
+                      subtitle={`${selectedHypothesis.plant_name} (${selectedHypothesis.score}/100)`}
+                      url="/hypotheses"
+                    />
+                    <VoiceNarrateButton
+                      text={`${selectedHypothesis.hypothesis_statement}. Composite score: ${selectedHypothesis.score} out of 100.`}
+                      label="Narrate"
+                    />
                     <button
                       onClick={() => handleOpenDossier(selectedHypothesis)}
                       className="px-3 py-1.5 rounded-md bg-botanical-forest text-botanical-parchment text-xs font-medium hover:bg-botanical-forest-mid flex items-center gap-1.5 transition-colors shadow-sm"
@@ -265,19 +384,21 @@ export default function HypothesisStudioPage() {
                   </div>
 
                   {/* 3D Scoring Radar Polyhedron */}
-                  <HypothesisRadar3D
-                    metrics={{
-                      mechanisticPlausibility: Math.min(1.0, (selectedHypothesis.factors?.[0]?.score_contribution || 25) / 28),
-                      traditionalConsistency: Math.min(1.0, (selectedHypothesis.factors?.[1]?.score_contribution || 22) / 25),
-                      noveltyScore: Math.min(1.0, (selectedHypothesis.factors?.[2]?.score_contribution || 16) / 20),
-                      chemicalTractability: Math.min(1.0, (selectedHypothesis.factors?.[3]?.score_contribution || 12) / 15),
-                      crossSpeciesConservation: 0.84,
-                      safetyClearance: 0.92,
-                    }}
-                    hypothesisTitle={selectedHypothesis.hypothesis_statement}
-                    compositeScore={selectedHypothesis.score}
-                    className="w-full h-72 rounded-xl mb-3"
-                  />
+                  <Scene3DErrorBoundary fallbackTitle="3D Hypothesis Score Polyhedron">
+                    <HypothesisRadar3D
+                      metrics={{
+                        mechanisticPlausibility: selectedHypothesis.factors?.[0]?.score ?? 0.5,
+                        traditionalConsistency: selectedHypothesis.factors?.[1]?.score ?? 0.5,
+                        noveltyScore: selectedHypothesis.factors?.[2]?.score ?? 0.5,
+                        chemicalTractability: selectedHypothesis.factors?.[3]?.score ?? 0.5,
+                        crossSpeciesConservation: selectedHypothesis.factors?.[4]?.score ?? 0.5,
+                        safetyClearance: selectedHypothesis.factors?.[5]?.score ?? 0.5,
+                      }}
+                      hypothesisTitle={selectedHypothesis.hypothesis_statement}
+                      compositeScore={selectedHypothesis.score}
+                      className="w-full h-72 rounded-xl mb-3"
+                    />
+                  </Scene3DErrorBoundary>
 
                   <div className="space-y-2">
                     {selectedHypothesis.factors?.map((factor: any, fIdx: number) => (
@@ -302,6 +423,29 @@ export default function HypothesisStudioPage() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* Known vs Inferred vs Uncertain */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1">
+                    <span className="text-[10px] font-mono font-bold uppercase text-emerald-800">What Is Known</span>
+                    <p className="text-emerald-950">
+                      {selectedHypothesis.supporting_evidence?.length || 0} cited record(s):{" "}
+                      {selectedHypothesis.supporting_evidence?.map((e: any) => e.identifier || e.source_name).join(", ") || "Traditional corpus reference"}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-botanical-parchment border border-botanical-parchment-border space-y-1">
+                    <span className="text-[10px] font-mono font-bold uppercase text-botanical-amber-deep">What Is Inferred</span>
+                    <p className="text-botanical-charcoal">
+                      Pathway linkage via {selectedHypothesis.pathway_name} to {selectedHypothesis.disease_name}.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1">
+                    <span className="text-[10px] font-mono font-bold uppercase text-amber-800">Missing / Uncertain</span>
+                    <p className="text-amber-950">
+                      {selectedHypothesis.missing_connections?.join(" ") || "Clinical pharmacokinetic validation pending."}
+                    </p>
                   </div>
                 </div>
 
@@ -333,6 +477,49 @@ export default function HypothesisStudioPage() {
               </div>
             ) : null}
           </div>
+        </div>
+      )}
+
+      {/* Competing Hypothesis Comparison */}
+      {hypotheses.length >= 2 && selectedHypothesis && (
+        <div className="p-6 rounded-xl bg-botanical-parchment-card border border-botanical-parchment-border shadow-specimen space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-botanical-parchment-border">
+            <div className="flex items-center gap-2">
+              <GitCompare className="w-5 h-5 text-botanical-amber" />
+              <h3 className="font-serif text-lg font-bold text-botanical-forest">
+                Competing Hypothesis Comparison
+              </h3>
+            </div>
+            <select
+              value={compareHypothesis?.id || ""}
+              onChange={(e) => setCompareHypothesis(hypotheses.find((h) => h.id === e.target.value) || null)}
+              aria-label="Select competing hypothesis"
+              className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded px-3 py-1.5 text-botanical-forest"
+            >
+              {hypotheses.map((h) => (
+                <option key={h.id} value={h.id}>
+                  Compare against: {h.compound_name} → {h.target_name.split("(")[0]} ({h.score})
+                </option>
+              ))}
+            </select>
+          </div>
+          {compareHypothesis && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              {[selectedHypothesis, compareHypothesis].map((item, idx) => (
+                <div key={idx} className="p-4 rounded-lg bg-botanical-parchment border border-botanical-parchment-border space-y-2">
+                  <div className="flex justify-between font-serif font-bold text-sm text-botanical-forest">
+                    <span>{item.compound_name} → {item.target_name.split("(")[0]}</span>
+                    <span className="font-mono text-botanical-amber-deep">{item.score}/100</span>
+                  </div>
+                  <div className="text-[11px] text-botanical-charcoal-muted">{item.plant_name} • {item.score_grade}</div>
+                  <p className="text-botanical-charcoal">{item.hypothesis_statement}</p>
+                  <div className="text-[11px] font-mono text-amber-800">
+                    Gaps: {item.missing_connections?.[0] || "Standard validation required"}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

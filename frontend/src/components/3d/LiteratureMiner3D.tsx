@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 interface LiteratureMiner3DProps {
   isScanning?: boolean;
@@ -22,13 +23,18 @@ export default function LiteratureMiner3D({
 }: LiteratureMiner3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeEntity, setActiveEntity] = useState<string | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 320;
+    const width = Math.max(container.clientWidth || 600, 280);
+    const height = Math.max(container.clientHeight || 320, 240);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0e281d, 0.02);
@@ -36,10 +42,17 @@ export default function LiteratureMiner3D({
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(0, 2, 14);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+    } catch {
+      setWebglOk(false);
+      return;
+    }
 
     // Lighting
     const ambientLight = new THREE.AmbientLight(0xfbf9f4, 0.7);
@@ -255,30 +268,44 @@ export default function LiteratureMiner3D({
     };
   }, [isScanning, plantCount, compoundCount, targetCount, diseaseCount]);
 
+  if (!webglOk) {
+    return (
+      <div className={`rounded-2xl bg-botanical-forest-deep border border-botanical-forest-mid p-6 text-botanical-parchment flex flex-col justify-center items-center gap-3 ${className}`}>
+        <div className="text-xs font-mono text-botanical-amber uppercase">Literature Entity Channels</div>
+        <div className="flex flex-wrap gap-2 justify-center">
+          <span className="px-2.5 py-1 rounded-full bg-botanical-forest border border-emerald-500/40 text-xs font-mono text-emerald-300">Botanicals ({plantCount})</span>
+          <span className="px-2.5 py-1 rounded-full bg-botanical-forest border border-botanical-amber/40 text-xs font-mono text-amber-300">Compounds ({compoundCount})</span>
+          <span className="px-2.5 py-1 rounded-full bg-botanical-forest border border-blue-500/40 text-xs font-mono text-blue-300">Targets ({targetCount})</span>
+          <span className="px-2.5 py-1 rounded-full bg-botanical-forest border border-rose-500/40 text-xs font-mono text-rose-300">Diseases ({diseaseCount})</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`relative ${className} bg-charcoal/70 border border-sage/20 shadow-2xl`}>
+    <div className={`relative ${className} bg-botanical-forest-deep border border-botanical-forest-mid shadow-2xl`}>
       <div ref={containerRef} className="w-full h-full cursor-grab" />
 
       {/* Floating 3D Badge Overlay */}
       <div className="absolute top-4 left-4 pointer-events-none flex items-center gap-2">
-        <span className={`w-2.5 h-2.5 rounded-full ${isScanning ? "bg-amber animate-ping" : "bg-sage"}`} />
-        <span className="text-xs font-mono font-medium text-parchment/80 uppercase tracking-widest bg-forest/80 px-2.5 py-1 rounded-full border border-sage/30 backdrop-blur-md">
-          {isScanning ? "Refracting Literature Entities (BioBERT Active)" : "3D Literature Extraction Prism"}
+        <span className={`w-2.5 h-2.5 rounded-full ${isScanning ? "bg-botanical-amber animate-ping" : "bg-botanical-sage"}`} />
+        <span className="text-xs font-mono font-medium text-botanical-parchment/90 uppercase tracking-widest bg-botanical-forest/85 px-2.5 py-1 rounded-full border border-botanical-sage/30 backdrop-blur-md">
+          {isScanning ? "Refracting Literature Entities (Rule NER Active)" : "3D Literature Extraction Prism"}
         </span>
       </div>
 
       {/* Entity Pill Breakdown */}
       <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2 pointer-events-none">
-        <span className="px-2.5 py-1 rounded-full bg-forest/90 border border-emerald-500/40 text-[11px] font-mono text-emerald-300 backdrop-blur-md">
+        <span className="px-2.5 py-1 rounded-full bg-botanical-forest/90 border border-emerald-500/40 text-[11px] font-mono text-emerald-300 backdrop-blur-md">
           Botanicals ({plantCount})
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-forest/90 border border-amber/40 text-[11px] font-mono text-amber-300 backdrop-blur-md">
+        <span className="px-2.5 py-1 rounded-full bg-botanical-forest/90 border border-botanical-amber/40 text-[11px] font-mono text-amber-300 backdrop-blur-md">
           Compounds ({compoundCount})
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-forest/90 border border-blue-500/40 text-[11px] font-mono text-blue-300 backdrop-blur-md">
+        <span className="px-2.5 py-1 rounded-full bg-botanical-forest/90 border border-blue-500/40 text-[11px] font-mono text-blue-300 backdrop-blur-md">
           Targets ({targetCount})
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-forest/90 border border-rose-500/40 text-[11px] font-mono text-rose-300 backdrop-blur-md">
+        <span className="px-2.5 py-1 rounded-full bg-botanical-forest/90 border border-rose-500/40 text-[11px] font-mono text-rose-300 backdrop-blur-md">
           Diseases ({diseaseCount})
         </span>
       </div>

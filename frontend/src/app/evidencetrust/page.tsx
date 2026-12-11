@@ -1,18 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   FileCheck2,
-  ShieldCheck,
   AlertCircle,
   ExternalLink,
-  Filter,
-  CheckCircle2,
-  Info,
-  Scale
+  Scale,
+  X
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
 
 const EvidenceTrust3D = dynamic(() => import("@/components/3d/EvidenceTrust3D"), {
   ssr: false,
@@ -24,19 +23,31 @@ const EvidenceTrust3D = dynamic(() => import("@/components/3d/EvidenceTrust3D"),
   ),
 });
 
+const TIER_TO_CATEGORY: Record<number, string> = {
+  1: "Direct Experimental Evidence",
+  2: "Curated Database Evidence",
+  3: "Peer-Reviewed Literature Association",
+  4: "Computational Prediction",
+  5: "Machine-Extracted Candidate",
+  6: "Unverified Hypothesis",
+};
+
 const TIERS = [
-  { level: "Tier 1", label: "Direct Experimental Evidence", desc: "In vitro, in vivo, or crystallographic binding affinities from peer-reviewed assays.", grade: "Grade A" },
-  { level: "Tier 2", label: "Curated Database Evidence", desc: "Manually curated scientific records from ChEMBL, PubChem, or IMPPAT 3.0.", grade: "Grade B" },
-  { level: "Tier 3", label: "Peer-Reviewed Literature Association", desc: "Mechanistic or observational correlations reported in indexed biomedical journals.", grade: "Grade B" },
-  { level: "Tier 4", label: "Computational Prediction", desc: "Target predictions, molecular docking scores, or QSAR machine learning models.", grade: "Grade C" },
-  { level: "Tier 5", label: "Machine-Extracted Candidate", desc: "NLP-extracted relationship awaiting researcher verification loop.", grade: "Grade D" },
-  { level: "Tier 6", label: "Unverified Hypothesis", desc: "Translational research proposal generated for wet-lab evaluation.", grade: "Grade E" },
+  { tier: 1, level: "Tier 1", label: "Direct Experimental Evidence", desc: "In vitro, in vivo, or crystallographic binding affinities from peer-reviewed assays.", grade: "Grade A" },
+  { tier: 2, level: "Tier 2", label: "Curated Database Evidence", desc: "Manually curated scientific records from ChEMBL, PubChem, or IMPPAT 3.0.", grade: "Grade B" },
+  { tier: 3, level: "Tier 3", label: "Peer-Reviewed Literature Association", desc: "Mechanistic or observational correlations reported in indexed biomedical journals.", grade: "Grade B" },
+  { tier: 4, level: "Tier 4", label: "Computational Prediction", desc: "Target predictions, molecular docking scores, or QSAR machine learning models.", grade: "Grade C" },
+  { tier: 5, level: "Tier 5", label: "Machine-Extracted Candidate", desc: "NLP-extracted relationship awaiting researcher verification loop.", grade: "Grade D" },
+  { tier: 6, level: "Tier 6", label: "Unverified Hypothesis", desc: "Translational research proposal generated for wet-lab evaluation.", grade: "Grade E" },
 ];
 
-export default function EvidenceTrustPage() {
+function EvidenceTrustContent() {
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category") || "ALL";
+
   const [evidenceList, setEvidenceList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedTier3D, setSelectedTier3D] = useState<number | null>(null);
 
   useEffect(() => {
@@ -54,8 +65,10 @@ export default function EvidenceTrustPage() {
 
   const filteredEvidence = evidenceList.filter((ev) => {
     if (selectedTier3D !== null) {
-      const tierNum = parseInt(ev.tier?.replace(/\D/g, "") || "0");
-      if (tierNum !== selectedTier3D) return false;
+      const mappedCategory = TIER_TO_CATEGORY[selectedTier3D];
+      if (mappedCategory && ev.category?.toLowerCase() !== mappedCategory.toLowerCase()) {
+        return false;
+      }
     }
     if (selectedCategory === "ALL") return true;
     return ev.category?.toLowerCase() === selectedCategory.toLowerCase();
@@ -79,13 +92,16 @@ export default function EvidenceTrustPage() {
         </div>
 
         {/* Category Filter */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs font-semibold text-botanical-charcoal shrink-0">
             Category:
           </label>
           <select
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setSelectedTier3D(null);
+            }}
             className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 text-botanical-forest font-medium outline-none focus:border-botanical-amber"
           >
             <option value="ALL">All Evidence Categories</option>
@@ -93,48 +109,72 @@ export default function EvidenceTrustPage() {
             <option value="Curated Database Evidence">Tier 2: Curated Database Evidence</option>
             <option value="Peer-Reviewed Literature Association">Tier 3: Peer-Reviewed Literature</option>
             <option value="Computational Prediction">Tier 4: Computational Prediction</option>
-            <option value="Machine Candidate">Tier 5: Machine-Extracted Candidate</option>
+            <option value="Machine-Extracted Candidate">Tier 5: Machine-Extracted Candidate</option>
             <option value="Unverified Hypothesis">Tier 6: Unverified Hypothesis</option>
           </select>
+          {selectedTier3D !== null && (
+            <button
+              type="button"
+              onClick={() => setSelectedTier3D(null)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-botanical-amber/20 text-botanical-amber-deep text-[11px] font-mono"
+            >
+              <span>Tier {selectedTier3D} Active</span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
         </div>
       </div>
 
       {/* 3D Evidence Pyramid Strata */}
-      <EvidenceTrust3D
-        selectedTier={selectedTier3D}
-        onSelectTier={(tier) => setSelectedTier3D(tier)}
-        className="w-full h-80 rounded-2xl"
-      />
+      <Scene3DErrorBoundary fallbackTitle="3D Evidence Pyramid">
+        <EvidenceTrust3D
+          selectedTier={selectedTier3D}
+          onSelectTier={(tier) => setSelectedTier3D((prev) => (prev === tier ? null : tier))}
+          className="w-full h-80 rounded-2xl"
+        />
+      </Scene3DErrorBoundary>
 
       {/* 6-Tier Evidence Classification Taxonomy Grid */}
       <div className="space-y-3">
         <div className="text-[11px] font-mono uppercase tracking-wider text-botanical-charcoal-muted font-semibold">
-          6-Tier Scientific Evidence Classification Hierarchy
+          6-Tier Scientific Evidence Classification Hierarchy (Click any tier to filter)
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {TIERS.map((tier) => (
-            <div
-              key={tier.level}
-              className="p-4 rounded-xl bg-botanical-parchment-card border border-botanical-parchment-border shadow-specimen space-y-2 text-xs flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold text-botanical-amber-deep">
-                    {tier.level}
-                  </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-botanical-forest text-botanical-parchment font-semibold">
-                    {tier.grade}
-                  </span>
+          {TIERS.map((tier) => {
+            const active = selectedTier3D === tier.tier || selectedCategory === TIER_TO_CATEGORY[tier.tier];
+            return (
+              <button
+                key={tier.level}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory("ALL");
+                  setSelectedTier3D((prev) => (prev === tier.tier ? null : tier.tier));
+                }}
+                className={`text-left p-4 rounded-xl border shadow-specimen space-y-2 text-xs flex flex-col justify-between transition-all ${
+                  active
+                    ? "bg-botanical-forest text-botanical-parchment border-botanical-amber"
+                    : "bg-botanical-parchment-card border-botanical-parchment-border hover:border-botanical-amber"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className={`font-mono text-[10px] font-bold ${active ? "text-botanical-amber" : "text-botanical-amber-deep"}`}>
+                      {tier.level}
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-botanical-forest text-botanical-parchment font-semibold border border-botanical-forest-light">
+                      {tier.grade}
+                    </span>
+                  </div>
+                  <div className={`font-serif font-bold text-sm mt-1 ${active ? "text-botanical-parchment" : "text-botanical-forest"}`}>
+                    {tier.label}
+                  </div>
+                  <p className={`mt-1 text-[11px] leading-relaxed ${active ? "text-botanical-sage-light" : "text-botanical-charcoal-muted"}`}>
+                    {tier.desc}
+                  </p>
                 </div>
-                <div className="font-serif font-bold text-sm text-botanical-forest mt-1">
-                  {tier.label}
-                </div>
-                <p className="text-botanical-charcoal-muted mt-1 text-[11px] leading-relaxed">
-                  {tier.desc}
-                </p>
-              </div>
-            </div>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -283,5 +323,13 @@ export default function EvidenceTrustPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function EvidenceTrustPage() {
+  return (
+    <Suspense fallback={<div className="p-12 text-center text-xs text-botanical-charcoal-muted">Loading EvidenceTrust...</div>}>
+      <EvidenceTrustContent />
+    </Suspense>
   );
 }

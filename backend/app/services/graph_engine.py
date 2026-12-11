@@ -2,7 +2,7 @@ import networkx as nx
 from typing import Dict, Any, List, Optional
 from app.models.schemas import (
     GraphNode, GraphEdge, KnowledgeGraphResponse,
-    EvidenceToDiscoveryPathway, PathwayStep, PathwayEdge
+    EvidenceToDiscoveryPathway, PathwayStep, PathwayEdge, EvidenceCategory
 )
 from app.data.verified_dataset import (
     VERIFIED_PLANTS, VERIFIED_COMPOUNDS, VERIFIED_TARGETS,
@@ -46,7 +46,8 @@ class GraphEngine:
                     plant.id,
                     part_node_id,
                     relationship="HAS_PART",
-                    evidence_grade="A"
+                    evidence_grade="A",
+                    category=EvidenceCategory.CURATED_DATABASE
                 )
 
             # Traditional uses
@@ -65,7 +66,8 @@ class GraphEngine:
                     plant.id,
                     relationship="TRADITIONALLY_USED_FOR",
                     evidence_id=use.evidence_id,
-                    evidence_grade="B"
+                    evidence_grade="B",
+                    category=EvidenceCategory.CURATED_DATABASE
                 )
 
         # 2. Add Phytochemical Compounds
@@ -87,7 +89,8 @@ class GraphEngine:
                         plant_id,
                         cmp.id,
                         relationship="CONTAINS_COMPOUND",
-                        evidence_grade="A"
+                        evidence_grade="A",
+                        category=EvidenceCategory.CURATED_DATABASE
                     )
 
             # Bioactivity to targets
@@ -102,8 +105,9 @@ class GraphEngine:
                         activity_value=act.activity_value,
                         activity_unit=act.activity_unit,
                         pubmed_id=act.pubmed_id,
-                        evidence_grade="A",
-                        is_experimental=True
+                        evidence_grade="A" if act.is_experimental else "D",
+                        is_experimental=act.is_experimental,
+                        category=EvidenceCategory.DIRECT_EXPERIMENTAL if act.is_experimental else EvidenceCategory.COMPUTATIONAL_PREDICTION
                     )
 
         # 3. Add Biological Targets
@@ -123,7 +127,8 @@ class GraphEngine:
                     tgt.id,
                     pw_id,
                     relationship="INVOLVED_IN",
-                    evidence_grade="A"
+                    evidence_grade="A",
+                    category=EvidenceCategory.CURATED_DATABASE
                 )
 
             # Diseases
@@ -133,7 +138,8 @@ class GraphEngine:
                     dis["disease_id"],
                     relationship="ASSOCIATED_WITH",
                     evidence_count=dis.get("evidence_count", 1),
-                    evidence_grade="B"
+                    evidence_grade="B",
+                    category=EvidenceCategory.PEER_REVIEWED_LITERATURE
                 )
 
         # 4. Add Pathways
@@ -178,7 +184,8 @@ class GraphEngine:
                 relationship=data.get("relationship", "CONNECTED_TO"),
                 is_inferred=data.get("is_inferred", False),
                 evidence_id=data.get("evidence_id"),
-                evidence_grade=data.get("evidence_grade", "B")
+                evidence_grade=data.get("evidence_grade", "B"),
+                category=data.get("category")
             ))
 
         stats = {
@@ -230,7 +237,8 @@ class GraphEngine:
                         relationship=data.get("relationship", "CONNECTED_TO"),
                         is_inferred=data.get("is_inferred", False),
                         evidence_id=data.get("evidence_id"),
-                        evidence_grade=data.get("evidence_grade", "B")
+                        evidence_grade=data.get("evidence_grade", "B"),
+                        category=data.get("category")
                     ))
 
         return KnowledgeGraphResponse(
@@ -533,7 +541,11 @@ class GraphEngine:
                 ]
             )
 
-        # Default Case Study 1: Withania somnifera (Ashwagandha) -> NFKB1 -> Neuroinflammation
+        # Dynamic traversal for all other plants (PLANT_003, PLANT_004, PLANT_006..PLANT_010, etc.)
+        if plant_id not in ("PLANT_001", "PLANT_002", "PLANT_005"):
+            return self._build_dynamic_pathway(plant_id, disease_id)
+
+        # Case Study 1: Withania somnifera (Ashwagandha) -> NFKB1 -> Neuroinflammation
         steps = [
             PathwayStep(
                 stage_index=1,
@@ -677,5 +689,201 @@ class GraphEngine:
                 "Human phase II randomized controlled clinical trials measuring CSF biomarkers of microglial attenuation."
             ]
         )
+
+    def _build_dynamic_pathway(self, plant_id: str, disease_id: str) -> EvidenceToDiscoveryPathway:
+        """Dynamically trace Plant -> Compound -> Target -> Pathway -> Disease from verified records."""
+        plant = next((p for p in VERIFIED_PLANTS if p.id == plant_id), VERIFIED_PLANTS[0])
+        use = plant.traditional_uses[0] if plant.traditional_uses else None
+        part_name = (use.plant_part if use else None) or (plant.plant_parts[0] if plant.plant_parts else "Aerial / Whole Plant")
+
+        plant_compounds = [c for c in VERIFIED_COMPOUNDS if c.id in plant.compound_ids or plant.id in c.plant_sources]
+        # Prefer compound with experimental bioactivities
+        chosen_cmp = next((c for c in plant_compounds if c.bioactivities), plant_compounds[0] if plant_compounds else None)
+        chosen_act = chosen_cmp.bioactivities[0] if (chosen_cmp and chosen_cmp.bioactivities) else None
+        chosen_tgt = next((t for t in VERIFIED_TARGETS if chosen_act and t.id == chosen_act.target_id), None)
+        chosen_pw = next((pw for pw in VERIFIED_PATHWAYS if chosen_tgt and pw.id in chosen_tgt.pathway_ids), None)
+        chosen_dis = next((d for d in VERIFIED_DISEASES if d.id == disease_id), None)
+        if not chosen_dis and chosen_tgt and chosen_tgt.associated_diseases:
+            did = chosen_tgt.associated_diseases[0]["disease_id"]
+            chosen_dis = next((d for d in VERIFIED_DISEASES if d.id == did), None)
+
+        use_evd = VERIFIED_EVIDENCE.get(use.evidence_id) if (use and use.evidence_id) else None
+        exp_evd = None
+        if chosen_act and chosen_act.pubmed_id:
+            exp_evd = next((e for e in VERIFIED_EVIDENCE.values() if e.identifier and chosen_act.pubmed_id in e.identifier), None)
+
+        missing_links: List[str] = []
+        if not chosen_cmp:
+            missing_links.append(f"No curated phytochemicals indexed locally for {plant.scientific_name}.")
+        if not chosen_act or not chosen_tgt:
+            missing_links.append(
+                f"No direct ChEMBL target bioactivity curated yet for {chosen_cmp.name if chosen_cmp else plant.scientific_name}; requires ChEMBL assay enrichment or wet-lab screening."
+            )
+        if not chosen_pw:
+            missing_links.append("Reactome/KEGG downstream signaling pathway link awaits target validation.")
+
+        steps = [
+            PathwayStep(
+                stage_index=1,
+                stage_name="Traditional Use",
+                entity_id=use.id if use else f"TU_{plant.id}",
+                entity_name=use.use_name if use else "Ethnobotanical Traditional Indication",
+                entity_type="TraditionalUse",
+                metadata={"system": use.system if use else "Ayurveda", "text": use.source_citation if use else "Classical Compendium", "indication": use.traditional_indication if use else "Traditional wellness support"}
+            ),
+            PathwayStep(
+                stage_index=2,
+                stage_name="Medicinal Plant",
+                entity_id=plant.id,
+                entity_name=f"{plant.scientific_name} ({plant.common_names[0] if plant.common_names else plant.family})",
+                entity_type="Plant",
+                metadata={"family": plant.family, "gbif_key": plant.gbif_taxon_key, "conservation": plant.conservation.status_code if plant.conservation else "NE"}
+            ),
+            PathwayStep(
+                stage_index=3,
+                stage_name="Plant Part",
+                entity_id=f"PART_{plant.id}",
+                entity_name=part_name,
+                entity_type="PlantPart",
+                metadata={"formulation": use.formulation_type if use else "Traditional preparation"}
+            ),
+            PathwayStep(
+                stage_index=4,
+                stage_name="Phytochemical",
+                entity_id=chosen_cmp.id if chosen_cmp else "MISSING_CMP",
+                entity_name=chosen_cmp.name if chosen_cmp else "Unmapped Constituent",
+                entity_type="Compound",
+                metadata={"pubchem_cid": chosen_cmp.pubchem_cid if chosen_cmp else None, "chembl_id": chosen_cmp.chembl_id if chosen_cmp else None, "class": chosen_cmp.chemical_class if chosen_cmp else "Unknown"}
+            ),
+            PathwayStep(
+                stage_index=5,
+                stage_name="Experimental Biological Target",
+                entity_id=chosen_tgt.id if chosen_tgt else "GAP_TARGET",
+                entity_name=f"{chosen_tgt.gene_symbol} ({chosen_tgt.full_name})" if chosen_tgt else "Awaiting Target Validation (Evidence Gap)",
+                entity_type="Target",
+                metadata={"uniprot": chosen_tgt.uniprot_id if chosen_tgt else None, "affinity": f"{chosen_act.activity_type} = {chosen_act.activity_value} {chosen_act.activity_unit}" if chosen_act else "No curated IC50/Ki assay"}
+            ),
+            PathwayStep(
+                stage_index=6,
+                stage_name="Biological Pathway",
+                entity_id=chosen_pw.id if chosen_pw else "GAP_PATHWAY",
+                entity_name=chosen_pw.name if chosen_pw else "Unmapped Downstream Cascade",
+                entity_type="Pathway",
+                metadata={"external_id": chosen_pw.external_id if chosen_pw else None, "database": chosen_pw.database if chosen_pw else "Pending"}
+            ),
+            PathwayStep(
+                stage_index=7,
+                stage_name="Disease-Related Evidence",
+                entity_id=chosen_dis.id if chosen_dis else disease_id,
+                entity_name=chosen_dis.name if chosen_dis else "Exploratory Preclinical Indication",
+                entity_type="Disease",
+                metadata={"mesh": chosen_dis.mesh_or_mondo_id if chosen_dis else None}
+            ),
+            PathwayStep(
+                stage_index=8,
+                stage_name="Research Hypothesis",
+                entity_id=f"HYP_{plant.id}",
+                entity_name=f"Evaluate {chosen_cmp.name if chosen_cmp else plant.scientific_name} modulation of {chosen_tgt.gene_symbol if chosen_tgt else 'candidate pathways'} for {chosen_dis.name if chosen_dis else 'preclinical validation'}",
+                entity_type="ResearchHypothesis",
+                metadata={"status": "Supported by experimental target assay" if chosen_act else "Exploratory — requires target assay validation"}
+            ),
+        ]
+
+        edges = [
+            PathwayEdge(source_stage="Traditional Use", target_stage="Medicinal Plant", relationship="DOCUMENTED_IN_HISTORICAL_TEXT", evidence=use_evd, is_experimental=False, uncertainty_level="Low" if use_evd else "Moderate"),
+            PathwayEdge(source_stage="Medicinal Plant", target_stage="Plant Part", relationship="BOTANICAL_LOCALIZATION", evidence=use_evd, is_experimental=True, uncertainty_level="Low"),
+            PathwayEdge(source_stage="Plant Part", target_stage="Phytochemical", relationship="PHYTOCHEMICAL_ISOLATION", evidence=exp_evd or use_evd, is_experimental=bool(chosen_cmp), uncertainty_level="Low" if chosen_cmp else "High"),
+            PathwayEdge(source_stage="Phytochemical", target_stage="Experimental Biological Target", relationship="DIRECT_TARGET_ASSAY" if chosen_act else "MISSING_EXPERIMENTAL_LINK", evidence=exp_evd, is_experimental=bool(chosen_act), uncertainty_level="Low" if chosen_act else "Missing"),
+            PathwayEdge(source_stage="Experimental Biological Target", target_stage="Biological Pathway", relationship="UPSTREAM_REGULATION" if chosen_pw else "UNMAPPED_PATHWAY", evidence=exp_evd, is_experimental=bool(chosen_pw), uncertainty_level="Low" if chosen_pw else "Missing"),
+            PathwayEdge(source_stage="Biological Pathway", target_stage="Disease-Related Evidence", relationship="DISEASE_MODEL_ASSOCIATION", evidence=exp_evd or use_evd, is_experimental=bool(chosen_pw), uncertainty_level="Moderate" if chosen_pw else "High"),
+            PathwayEdge(source_stage="Disease-Related Evidence", target_stage="Research Hypothesis", relationship="TESTABLE_TRANSLATIONAL_HYPOTHESIS", evidence=exp_evd or use_evd, is_experimental=False, uncertainty_level="Moderate" if chosen_act else "High"),
+        ]
+
+        return EvidenceToDiscoveryPathway(
+            id=f"PATHWAY_{plant.id}_{chosen_dis.id if chosen_dis else disease_id}",
+            title=f"Evidence-to-Discovery: {plant.scientific_name} -> {chosen_tgt.gene_symbol if chosen_tgt else 'Target Gap'}",
+            plant_id=plant.id,
+            disease_id=chosen_dis.id if chosen_dis else disease_id,
+            steps=steps,
+            edges=edges,
+            overall_confidence="Moderate-High (Direct target bioassay documented)" if chosen_act else "Exploratory (Target bioassay validation needed)",
+            limitations=[
+                "Dynamic graph traversal reflects currently indexed records; absence of a link does not prove absence of biological activity.",
+                "Preclinical research pathway only — not clinical validation."
+            ],
+            missing_links=missing_links,
+        )
+
+    def simulate_paths(
+        self,
+        plant_id: str,
+        compound_id: Optional[str] = None,
+        target_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Research Pathway Simulator:
+        Enumerate Plant -> Compound -> Target -> Pathway -> Disease exploration paths
+        with evidence strength and missing validation indicators.
+        """
+        plant = next((p for p in VERIFIED_PLANTS if p.id == plant_id), None)
+        if not plant:
+            return {"plant_id": plant_id, "paths": [], "summary": "Plant not found"}
+
+        compounds = [c for c in VERIFIED_COMPOUNDS if c.id in plant.compound_ids or plant.id in c.plant_sources]
+        if compound_id:
+            compounds = [c for c in compounds if c.id == compound_id]
+
+        paths: List[Dict[str, Any]] = []
+        for cmp in compounds:
+            if not cmp.bioactivities:
+                paths.append({
+                    "path_id": f"{plant.id}_{cmp.id}_UNMAPPED",
+                    "plant": {"id": plant.id, "name": plant.scientific_name},
+                    "compound": {"id": cmp.id, "name": cmp.name, "pubchem_cid": cmp.pubchem_cid, "chemical_class": cmp.chemical_class},
+                    "target": None,
+                    "pathway": None,
+                    "disease": None,
+                    "evidence_strength": "Gap (No curated target bioassay)",
+                    "is_experimental": False,
+                    "missing_validation": [
+                        f"Experimental IC50/Ki target binding assay missing for {cmp.name} in curated store.",
+                        "Downstream Reactome/KEGG pathway requires target identification."
+                    ],
+                })
+                continue
+
+            for act in cmp.bioactivities:
+                if target_id and act.target_id != target_id:
+                    continue
+                tgt = next((t for t in VERIFIED_TARGETS if t.id == act.target_id), None)
+                if not tgt:
+                    continue
+                for pw_id in (tgt.pathway_ids or [None]):
+                    pw = next((p for p in VERIFIED_PATHWAYS if p.id == pw_id), None) if pw_id else None
+                    diseases = tgt.associated_diseases or [{"disease_id": None, "name": "Unmapped Disease"}]
+                    for dis_ref in diseases:
+                        dis = next((d for d in VERIFIED_DISEASES if d.id == dis_ref["disease_id"]), None)
+                        paths.append({
+                            "path_id": f"{plant.id}_{cmp.id}_{tgt.id}_{pw.id if pw else 'NOPW'}_{dis.id if dis else 'NODIS'}",
+                            "plant": {"id": plant.id, "name": plant.scientific_name},
+                            "compound": {"id": cmp.id, "name": cmp.name, "pubchem_cid": cmp.pubchem_cid, "chemical_class": cmp.chemical_class},
+                            "target": {"id": tgt.id, "gene_symbol": tgt.gene_symbol, "full_name": tgt.full_name, "assay": f"{act.activity_type} = {act.activity_value} {act.activity_unit}", "pubmed_id": act.pubmed_id},
+                            "pathway": {"id": pw.id, "name": pw.name, "external_id": pw.external_id, "database": pw.database} if pw else None,
+                            "disease": {"id": dis.id, "name": dis.name, "therapeutic_area": dis.therapeutic_area} if dis else {"id": dis_ref.get("disease_id"), "name": dis_ref.get("name")},
+                            "evidence_strength": "Direct Experimental Assay" if act.is_experimental else "Computational / Inferred",
+                            "is_experimental": act.is_experimental,
+                            "missing_validation": [] if (pw and dis) else ["Partial pathway or disease linkage requires orthogonal validation."],
+                        })
+
+        return {
+            "plant_id": plant.id,
+            "scientific_name": plant.scientific_name,
+            "traditional_uses": [u.model_dump() for u in plant.traditional_uses],
+            "total_paths": len(paths),
+            "experimental_paths": sum(1 for p in paths if p["is_experimental"]),
+            "gap_paths": sum(1 for p in paths if not p["is_experimental"]),
+            "paths": paths,
+            "disclaimer": "Evidence exploration and hypothesis-generation simulator only — not a clinical prediction engine.",
+        }
 
 graph_engine = GraphEngine()

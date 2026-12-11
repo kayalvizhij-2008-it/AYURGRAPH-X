@@ -14,10 +14,15 @@ import {
   FlaskConical,
   X,
   ChevronRight,
-  Layers
+  Layers,
+  GitBranch,
+  Download
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import dynamic from "next/dynamic";
+import { Scene3DErrorBoundary } from "@/components/3d/Scene3DErrorBoundary";
+import SaveToWorkspaceButton from "@/components/SaveToWorkspaceButton";
+import VoiceNarrateButton from "@/components/VoiceNarrateButton";
 
 const Pathway3D = dynamic(() => import("@/components/3d/Pathway3D"), {
   ssr: false,
@@ -36,11 +41,20 @@ function EvidencePathwayContent() {
 
   const [selectedPlant, setSelectedPlant] = useState(urlPlant || "PLANT_001");
   const [selectedDisease, setSelectedDisease] = useState(urlDisease || "DIS_001");
+  const [plants, setPlants] = useState<any[]>([]);
   const [pathwayData, setPathwayData] = useState<any>(null);
+  const [simData, setSimData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedStageIndex, setSelectedStageIndex] = useState<number>(0);
   const [selectedEdgeIndex, setSelectedEdgeIndex] = useState<number | null>(null);
   const [show3DRibbon, setShow3DRibbon] = useState<boolean>(true);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/plants`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setPlants(d))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (urlPlant) {
@@ -58,10 +72,13 @@ function EvidencePathwayContent() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_BASE}/graph/pathway?plant_id=${selectedPlant}&disease_id=${selectedDisease}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        setPathwayData(data);
+    Promise.all([
+      fetch(`${API_BASE}/graph/pathway?plant_id=${selectedPlant}&disease_id=${selectedDisease}`).then((res) => (res.ok ? res.json() : null)),
+      fetch(`${API_BASE}/graph/simulate?plant_id=${selectedPlant}`).then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([pw, sim]) => {
+        setPathwayData(pw);
+        setSimData(sim);
         setLoading(false);
       })
       .catch((err) => {
@@ -69,6 +86,19 @@ function EvidencePathwayContent() {
         setLoading(false);
       });
   }, [selectedPlant, selectedDisease]);
+
+  const exportSimulatorReport = () => {
+    if (!simData) return;
+    const blob = new Blob([JSON.stringify({ pathway: pathwayData, simulation: simData }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ayurgraph_pathway_simulation_${selectedPlant}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   const activeStep = pathwayData && selectedStageIndex !== null && selectedStageIndex < pathwayData.steps.length
     ? pathwayData.steps[selectedStageIndex]
@@ -118,10 +148,26 @@ function EvidencePathwayContent() {
             }}
             className="text-xs bg-botanical-parchment border border-botanical-parchment-border rounded-md px-3 py-2 text-botanical-forest font-medium outline-none focus:border-botanical-amber"
           >
-            <option value="PLANT_001">Withania somnifera (Ashwagandha) → Neuroinflammation</option>
-            <option value="PLANT_002">Curcuma longa (Turmeric) → Arthritic Inflammation</option>
-            <option value="PLANT_005">Zingiber officinale (Ginger) → Neuropathic Nociception</option>
+            {plants.length > 0 ? (
+              plants.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.scientific_name} ({p.common_names?.[0] || p.family})
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="PLANT_001">Withania somnifera (Ashwagandha)</option>
+                <option value="PLANT_002">Curcuma longa (Turmeric)</option>
+                <option value="PLANT_005">Zingiber officinale (Ginger)</option>
+              </>
+            )}
           </select>
+          <SaveToWorkspaceButton
+            itemType="Plant"
+            entityId={selectedPlant}
+            title={pathwayData?.title || selectedPlant}
+            url={`/pathway?plant=${selectedPlant}&disease=${selectedDisease}`}
+          />
         </div>
       </div>
 
@@ -159,15 +205,17 @@ function EvidencePathwayContent() {
             {/* 3D Spline Ribbon View */}
             {show3DRibbon && (
               <div className="w-full">
-                <Pathway3D
-                  steps={pathwayData.steps}
-                  currentStepIndex={selectedStageIndex}
-                  onSelectStage={(idx) => {
-                    setSelectedStageIndex(idx);
-                    setSelectedEdgeIndex(null);
-                  }}
-                  className="w-full h-72 rounded-xl"
-                />
+                <Scene3DErrorBoundary fallbackTitle="3D Evidence Ribbon">
+                  <Pathway3D
+                    steps={pathwayData.steps}
+                    currentStepIndex={selectedStageIndex}
+                    onSelectStage={(idx) => {
+                      setSelectedStageIndex(idx);
+                      setSelectedEdgeIndex(null);
+                    }}
+                    className="w-full h-72 rounded-xl"
+                  />
+                </Scene3DErrorBoundary>
               </div>
             )}
 
@@ -404,6 +452,86 @@ function EvidencePathwayContent() {
               </div>
             </div>
           </div>
+
+          {/* Research Pathway Simulator Section */}
+          {simData && (
+            <div className="p-6 rounded-xl bg-botanical-parchment-card border border-botanical-parchment-border shadow-specimen space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-botanical-parchment-border">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase text-botanical-amber-deep font-semibold">
+                    <GitBranch className="w-3.5 h-3.5" />
+                    <span>Research Pathway Simulator</span>
+                  </div>
+                  <h2 className="font-serif text-lg font-bold text-botanical-forest">
+                    All Traversable Discovery Paths for {simData.scientific_name}
+                  </h2>
+                  <p className="text-xs text-botanical-charcoal-muted">
+                    {simData.total_paths} candidate paths • {simData.experimental_paths} experimental • {simData.gap_paths} evidence gaps
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <VoiceNarrateButton
+                    text={`${pathwayData.title}. Overall confidence: ${pathwayData.overall_confidence}. Simulation found ${simData.experimental_paths} experimentally supported paths and ${simData.gap_paths} paths requiring validation.`}
+                    label="Narrate Pathway"
+                  />
+                  <button
+                    type="button"
+                    onClick={exportSimulatorReport}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-botanical-amber text-botanical-forest-deep text-xs font-semibold hover:bg-botanical-amber-glow"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Report</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {simData.paths?.map((p: any) => (
+                  <div
+                    key={p.path_id}
+                    className={`p-3.5 rounded-lg border text-xs space-y-1.5 ${
+                      p.is_experimental
+                        ? "bg-botanical-parchment border-botanical-parchment-border"
+                        : "bg-amber-50/70 border-amber-200"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold text-botanical-forest flex flex-wrap items-center gap-1.5">
+                        <span>{p.plant?.name}</span>
+                        <span className="text-botanical-amber">→</span>
+                        <span>{p.compound?.name}</span>
+                        <span className="text-botanical-amber">→</span>
+                        <span>{p.target ? `${p.target.gene_symbol} (${p.target.assay})` : "Unmapped Target"}</span>
+                        {p.pathway && (
+                          <>
+                            <span className="text-botanical-amber">→</span>
+                            <span>{p.pathway.name}</span>
+                          </>
+                        )}
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold ${
+                          p.is_experimental
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-900"
+                        }`}
+                      >
+                        {p.evidence_strength}
+                      </span>
+                    </div>
+                    {p.missing_validation?.length > 0 && (
+                      <div className="text-[11px] text-amber-900">
+                        <strong>Missing Validation:</strong> {p.missing_validation.join(" ")}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="text-[10px] font-mono text-botanical-charcoal-muted">
+                {simData.disclaimer}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

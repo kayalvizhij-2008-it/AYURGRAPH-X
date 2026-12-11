@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 export interface HerbNode3D {
   id: string;
@@ -36,13 +37,18 @@ export default function FormulaLab3D({
 }: FormulaLab3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredHerb, setHoveredHerb] = useState<HerbNode3D | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 320;
+    const width = Math.max(container.clientWidth || 600, 280);
+    const height = Math.max(container.clientHeight || 320, 240);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0e281d, 0.02);
@@ -50,10 +56,17 @@ export default function FormulaLab3D({
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(0, 3, 14);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+    } catch {
+      setWebglOk(false);
+      return;
+    }
 
     // Lights
     const ambientLight = new THREE.AmbientLight(0xfbf9f4, 0.8);
@@ -321,26 +334,35 @@ export default function FormulaLab3D({
     };
   }, [herbs, removedHerbId, onSelectHerb]);
 
+  if (!webglOk) {
+    return (
+      <div className={`rounded-2xl bg-botanical-forest-deep border border-botanical-forest-mid p-6 text-botanical-parchment flex flex-col items-center justify-center text-center gap-2 ${className}`}>
+        <div className="text-xs font-mono text-botanical-amber uppercase">2D Formulation Matrix Fallback</div>
+        <p className="text-xs text-botanical-sage-light/80">WebGL unavailable; use the ingredient cards below to simulate removal.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className={`relative ${className} bg-charcoal/70 border border-sage/20 shadow-2xl`}>
+    <div className={`relative ${className} bg-botanical-forest-deep border border-botanical-forest-mid shadow-2xl`}>
       <div ref={containerRef} className="w-full h-full cursor-grab" />
 
       {/* Floating 3D Badge Overlay */}
       <div className="absolute top-4 left-4 pointer-events-none flex items-center gap-2">
-        <span className={`w-2.5 h-2.5 rounded-full ${removedHerbId ? "bg-rose-500 animate-ping" : "bg-amber"}`} />
-        <span className="text-xs font-mono font-medium text-parchment/80 uppercase tracking-widest bg-forest/80 px-2.5 py-1 rounded-full border border-sage/30 backdrop-blur-md">
+        <span className={`w-2.5 h-2.5 rounded-full ${removedHerbId ? "bg-rose-500 animate-ping" : "bg-botanical-amber"}`} />
+        <span className="text-xs font-mono font-medium text-botanical-parchment/90 uppercase tracking-widest bg-botanical-forest/85 px-2.5 py-1 rounded-full border border-botanical-sage/30 backdrop-blur-md">
           {removedHerbId ? "Synergy Perturbation Active (Ingredient Withdrawn)" : "3D Polyherbal Synergy Constellation"}
         </span>
       </div>
 
       {hoveredHerb && (
-        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-xs p-3.5 rounded-xl bg-forest/95 border border-sage/40 shadow-xl backdrop-blur-md pointer-events-none transition-all">
+        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-xs p-3.5 rounded-xl bg-botanical-forest/95 border border-botanical-sage/40 shadow-xl backdrop-blur-md pointer-events-none transition-all">
           <div className="flex items-center justify-between text-xs font-mono mb-1">
-            <span className="font-bold text-amber">{hoveredHerb.name}</span>
-            <span className="text-parchment/70 italic text-[11px]">{hoveredHerb.sanskrit}</span>
+            <span className="font-bold text-botanical-amber">{hoveredHerb.name}</span>
+            <span className="text-botanical-parchment/70 italic text-[11px]">{hoveredHerb.sanskrit}</span>
           </div>
-          <div className="text-xs text-parchment/90 font-medium">{hoveredHerb.role}</div>
-          <div className="text-[11px] font-mono text-sage mt-1">
+          <div className="text-xs text-botanical-parchment/90 font-medium">{hoveredHerb.role}</div>
+          <div className="text-[11px] font-mono text-botanical-sage-light mt-1">
             {hoveredHerb.compounds} documented bio-active constituents
           </div>
         </div>

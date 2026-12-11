@@ -300,3 +300,121 @@ def test_biodiversity_and_evidence():
     assert stats_resp.status_code == 200
     stats = stats_resp.json()
     assert stats["total_evidence_records"] > 0
+
+
+def test_dynamic_pathway_and_simulator():
+    # Dynamic pathway for Azadirachta indica (PLANT_003) should not fall back to Ashwagandha
+    neem_pw = client.get("/api/v1/graph/pathway?plant_id=PLANT_003&disease_id=DIS_001")
+    assert neem_pw.status_code == 200
+    data = neem_pw.json()
+    assert len(data["steps"]) == 8
+    assert "Azadirachta" in data["steps"][1]["entity_name"]
+
+    # Pathway simulator
+    sim = client.get("/api/v1/graph/simulate?plant_id=PLANT_001")
+    assert sim.status_code == 200
+    sim_data = sim.json()
+    assert sim_data["total_paths"] > 0
+    assert sim_data["experimental_paths"] > 0
+
+
+def test_custom_hypothesis_and_formulation_comparison():
+    custom = client.post(
+        "/api/v1/hypotheses/custom",
+        json={
+            "research_question": "Does Gedunin modulate HSP90AA1 in neuroinflammation?",
+            "plant_id": "PLANT_003",
+            "compound_id": "CMP_008",
+            "target_id": "TGT_002",
+            "pathway_id": "PW_002",
+            "disease_id": "DIS_001",
+        },
+    )
+    assert custom.status_code == 200
+    h = custom.json()
+    assert h["compound_name"] == "Gedunin"
+    assert len(h["factors"]) == 6
+
+    cmp_resp = client.get("/api/v1/formulations/compare?id_a=FORM_001&id_b=FORM_002")
+    assert cmp_resp.status_code == 200
+    cmp_data = cmp_resp.json()
+    assert "Triphala" in cmp_data["formulation_a"]["name"]
+    assert "Trikatu" in cmp_data["formulation_b"]["name"]
+
+
+def test_analytics_gaps_contradictions_and_changes():
+    ov = client.get("/api/v1/analytics/overview")
+    assert ov.status_code == 200
+    ov_data = ov.json()
+    assert ov_data["metrics"]["plants"] >= 10
+    assert ov_data["metrics"]["compounds"] >= 19
+
+    gaps = client.get("/api/v1/analytics/gaps")
+    assert gaps.status_code == 200
+    assert gaps.json()["total_gaps"] > 0
+
+    contra = client.get("/api/v1/analytics/contradictions")
+    assert contra.status_code == 200
+    assert contra.json()["pains_flagged_count"] >= 1
+
+    chg = client.get("/api/v1/analytics/changes")
+    assert chg.status_code == 200
+    assert len(chg.json()["changes"]) > 0
+
+
+def test_workspace_persistence_crud():
+    save_resp = client.post(
+        "/api/v1/workspace",
+        json={
+            "item_type": "Plant",
+            "entity_id": "PLANT_002",
+            "title": "Curcuma longa",
+            "subtitle": "Zingiberaceae",
+            "url": "/plants/PLANT_002",
+            "notes": "Initial turmeric note",
+            "collection_name": "Inflammation",
+        },
+    )
+    assert save_resp.status_code == 200
+    item_id = save_resp.json()["item"]["id"]
+
+    list_resp = client.get("/api/v1/workspace")
+    assert list_resp.status_code == 200
+    assert any(i["id"] == item_id for i in list_resp.json()["items"])
+
+    patch_resp = client.patch(f"/api/v1/workspace/{item_id}", json={"notes": "Updated note"})
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["item"]["notes"] == "Updated note"
+
+    del_resp = client.delete(f"/api/v1/workspace/{item_id}")
+    assert del_resp.status_code == 200
+
+
+def test_ayurvoice_endpoints():
+    status_resp = client.get("/api/v1/voice/status")
+    assert status_resp.status_code == 200
+    assert "elevenlabs_configured" in status_resp.json()
+
+    # English query
+    q_resp = client.post("/api/v1/voice/query", json={"query": "Explain the medicinal research surrounding turmeric.", "language": "en"})
+    assert q_resp.status_code == 200
+    assert "Curcuma longa" in q_resp.json()["answer"]
+
+    # Tamil query
+    ta_resp = client.post("/api/v1/voice/query", json={"query": "மஞ்சள்", "language": "ta"})
+    assert ta_resp.status_code == 200
+    assert "Curcuma longa" in ta_resp.json()["answer"]
+
+    # Safety boundary
+    safe_resp = client.post("/api/v1/voice/query", json={"query": "Prescribe a dosage to cure my fever", "language": "en"})
+    assert safe_resp.status_code == 200
+    assert safe_resp.json()["intent"] == "SAFETY_BOUNDARY"
+
+    # History populated
+    hist = client.get("/api/v1/voice/history")
+    assert hist.status_code == 200
+    assert len(hist.json()["items"]) >= 3
+
+    # Unconfigured TTS returns explicit 503 configuration state
+    tts_resp = client.post("/api/v1/voice/tts", json={"text": "Hello"})
+    assert tts_resp.status_code in (200, 503)

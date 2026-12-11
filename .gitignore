@@ -47,6 +47,12 @@ temp_home.html
 .env.production.local
 *.pem
 
+# Local SQLite database runtime files
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+
 # OS generated files
 .DS_Store
 .DS_Store?

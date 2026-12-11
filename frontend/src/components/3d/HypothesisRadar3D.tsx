@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 export interface HypothesisMetrics {
   mechanisticPlausibility: number; // 0..1
@@ -45,13 +46,18 @@ export default function HypothesisRadar3D({
 }: HypothesisRadar3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredAxis, setHoveredAxis] = useState<{ label: string; score: number } | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 320;
+    const width = Math.max(container.clientWidth || 600, 280);
+    const height = Math.max(container.clientHeight || 320, 240);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0e281d, 0.025);
@@ -59,10 +65,17 @@ export default function HypothesisRadar3D({
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(0, 3, 13);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+    } catch {
+      setWebglOk(false);
+      return;
+    }
 
     // Lights
     const ambientLight = new THREE.AmbientLight(0xfbf9f4, 0.9);
@@ -299,32 +312,44 @@ export default function HypothesisRadar3D({
     };
   }, [metrics]);
 
+  if (!webglOk) {
+    return (
+      <div className={`rounded-2xl bg-botanical-forest-deep border border-botanical-forest-mid p-6 text-botanical-parchment flex flex-col justify-center gap-2 ${className}`}>
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-mono text-botanical-amber uppercase">6-Factor Score Profile</span>
+          <span className="text-lg font-mono font-bold text-botanical-amber">{compositeScore.toFixed(1)}/100</span>
+        </div>
+        <p className="text-xs text-botanical-sage-light/80">{hypothesisTitle}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className={`relative ${className} bg-charcoal/70 border border-sage/20 shadow-2xl`}>
+    <div className={`relative ${className} bg-botanical-forest-deep border border-botanical-forest-mid shadow-2xl`}>
       <div ref={containerRef} className="w-full h-full cursor-grab" />
 
       {/* Floating 3D Badge Overlay */}
       <div className="absolute top-4 left-4 pointer-events-none flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-amber animate-pulse" />
-        <span className="text-xs font-mono font-medium text-parchment/80 uppercase tracking-widest bg-forest/80 px-2.5 py-1 rounded-full border border-sage/30 backdrop-blur-md">
+        <span className="w-2.5 h-2.5 rounded-full bg-botanical-amber animate-pulse" />
+        <span className="text-xs font-mono font-medium text-botanical-parchment/90 uppercase tracking-widest bg-botanical-forest/85 px-2.5 py-1 rounded-full border border-botanical-sage/30 backdrop-blur-md">
           3D Multi-Factor Score Polyhedron
         </span>
       </div>
 
       <div className="absolute top-4 right-4 pointer-events-none text-right">
-        <div className="text-[11px] font-mono text-sage uppercase tracking-wider">Composite Score</div>
-        <div className="text-xl font-bold font-mono text-amber">{compositeScore.toFixed(1)}/100</div>
+        <div className="text-[11px] font-mono text-botanical-sage-light uppercase tracking-wider">Composite Score</div>
+        <div className="text-xl font-bold font-mono text-botanical-amber">{compositeScore.toFixed(1)}/100</div>
       </div>
 
       {hoveredAxis ? (
-        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 p-3 rounded-xl bg-forest/95 border border-amber/40 shadow-xl backdrop-blur-md pointer-events-none">
-          <div className="text-xs font-mono text-amber font-semibold">{hoveredAxis.label}</div>
-          <div className="text-base font-bold font-mono text-parchment mt-0.5">
+        <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 p-3 rounded-xl bg-botanical-forest/95 border border-botanical-amber/40 shadow-xl backdrop-blur-md pointer-events-none">
+          <div className="text-xs font-mono text-botanical-amber font-semibold">{hoveredAxis.label}</div>
+          <div className="text-base font-bold font-mono text-botanical-parchment mt-0.5">
             {(hoveredAxis.score * 100).toFixed(1)}% Weight
           </div>
         </div>
       ) : (
-        <div className="absolute bottom-3 left-4 right-4 text-center pointer-events-none text-[11px] font-mono text-parchment/60">
+        <div className="absolute bottom-3 left-4 right-4 text-center pointer-events-none text-[11px] font-mono text-botanical-parchment/70">
           Rotate 3D Crystal to inspect 6-factor explainable scoring vectors
         </div>
       )}

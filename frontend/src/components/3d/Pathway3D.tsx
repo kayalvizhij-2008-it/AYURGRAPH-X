@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isWebGLAvailable } from "./Scene3DErrorBoundary";
 
 interface Pathway3DProps {
   steps: any[];
@@ -29,17 +30,19 @@ export default function Pathway3D({
 }: Pathway3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredNode, setHoveredNode] = useState<any>(null);
+  const [webglOk, setWebglOk] = useState<boolean>(true);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!isWebGLAvailable()) {
+      setWebglOk(false);
       return;
     }
 
     const container = containerRef.current;
     if (!container || !steps || steps.length === 0) return;
 
-    const width = container.clientWidth || 800;
-    const height = container.clientHeight || 320;
+    const width = Math.max(container.clientWidth || 800, 320);
+    const height = Math.max(container.clientHeight || 320, 260);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
@@ -50,8 +53,10 @@ export default function Pathway3D({
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "default" });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
       container.appendChild(renderer.domElement);
     } catch {
+      setWebglOk(false);
       return;
     }
 
@@ -285,6 +290,33 @@ export default function Pathway3D({
       });
     };
   }, [steps, currentStepIndex, onSelectStage]);
+
+  if (!webglOk) {
+    return (
+      <div className={`rounded-xl bg-botanical-forest-deep border border-botanical-forest-mid p-4 text-botanical-parchment ${className}`}>
+        <div className="text-[10px] font-mono text-botanical-amber uppercase mb-3">
+          2D Pathway Ribbon Fallback (WebGL Unavailable)
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+          {steps.map((s, idx) => (
+            <button
+              key={s.stage_index || idx}
+              type="button"
+              onClick={() => onSelectStage(idx)}
+              className={`p-2 rounded border text-left text-xs transition-all ${
+                idx === currentStepIndex
+                  ? "bg-botanical-amber text-botanical-forest-deep border-botanical-amber font-bold"
+                  : "bg-botanical-forest border-botanical-forest-light text-botanical-parchment"
+              }`}
+            >
+              <div className="text-[9px] font-mono opacity-80">Stage {s.stage_index}</div>
+              <div className="truncate font-semibold">{s.stage_name}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`relative rounded-xl overflow-hidden bg-botanical-forest-deep border border-botanical-forest-mid ${className}`}>

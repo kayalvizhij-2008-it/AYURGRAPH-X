@@ -15,7 +15,7 @@ import {
   AlertCircle,
   Network
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 export default function PlantDetailPage() {
   const params = useParams();
@@ -31,11 +31,11 @@ export default function PlantDetailPage() {
     setLoading(true);
 
     Promise.all([
-      fetch(`${API_BASE}/plants/${plantId}`).then((r) => {
+      apiFetch(`${API_BASE}/plants/${plantId}`).then((r) => {
         if (!r.ok) throw new Error("Plant record not found");
         return r.json();
       }),
-      fetch(`${API_BASE}/plants/${plantId}/compounds`).then((r) => (r.ok ? r.json() : [])),
+      apiFetch(`${API_BASE}/plants/${plantId}/compounds`).then((r) => (r.ok ? r.json() : [])),
     ])
       .then(([pData, cData]) => {
         setPlant(pData);

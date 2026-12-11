@@ -13,7 +13,7 @@ import {
   ChevronRight,
   Search
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const FloatingMolecule = dynamic(() => import("@/components/3d/FloatingMolecule"), {
@@ -41,7 +41,7 @@ function PhytoDiscoverContent() {
 
   // Load plants on mount
   useEffect(() => {
-    fetch(`${API_BASE}/plants`)
+    apiFetch(`${API_BASE}/plants`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setPlants(data);
@@ -52,7 +52,7 @@ function PhytoDiscoverContent() {
   // Handle URL query parameter ?compound=...
   useEffect(() => {
     if (queryCompoundId) {
-      fetch(`${API_BASE}/compounds/${queryCompoundId}`)
+      apiFetch(`${API_BASE}/compounds/${queryCompoundId}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data) {
@@ -70,7 +70,7 @@ function PhytoDiscoverContent() {
   useEffect(() => {
     if (!selectedPlantId) return;
     setLoading(true);
-    fetch(`${API_BASE}/plants/${selectedPlantId}/compounds`)
+    apiFetch(`${API_BASE}/plants/${selectedPlantId}/compounds`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setCompounds(data);
@@ -92,7 +92,7 @@ function PhytoDiscoverContent() {
       return;
     }
 
-    fetch(`${API_BASE}/compounds/${selectedCompound.id}/bioactivity`)
+    apiFetch(`${API_BASE}/compounds/${selectedCompound.id}/bioactivity`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setBioactivityData(data);

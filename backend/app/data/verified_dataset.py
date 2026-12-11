@@ -135,6 +135,22 @@ VERIFIED_EVIDENCE: Dict[str, EvidenceRecord] = {
         limitations="Whole-cell patch clamp electrophysiology in HEK293 cells expressing human TRPV1.",
         licence_info="British Pharmacological Society",
         retrieval_date="2026-11-06"
+    ),
+    "EVD_009": EvidenceRecord(
+        id="EVD_009",
+        source_name="DEMO DATA • Charaka Samhita & PubChem CID 370",
+        source_url="https://pubchem.ncbi.nlm.nih.gov/compound/370",
+        identifier="PubChem CID: 370 (DEMO DATA)",
+        publication_date="Classical / 2026 Demo Curation",
+        category=EvidenceCategory.CURATED_DATABASE,
+        directness="Indirect",
+        origin="Curated Demonstration Record",
+        confidence_grade="B",
+        supporting_text="Phyllanthus emblica (Amalaki / Amla) pericarp is documented as a primary Rasayana ingredient (Triphala Churna) containing hydrolysable tannins and Gallic Acid (C7H6O5).",
+        contradictory_findings="Illustrative demonstration linkage to downstream inflammatory pathways requires target-specific experimental validation.",
+        limitations="Demonstration curation record unifying classical botanical source with verified PubChem chemical structure (CID 370).",
+        licence_info="Public Domain Classical Text + PubChem Open Data",
+        retrieval_date="2026-12-11"
     )
 }
 
@@ -380,6 +396,47 @@ VERIFIED_PLANTS: List[Plant] = [
         data_source_state=DataSourceState.VERIFIED_SAMPLE,
         powo_id="urn:lsid:ipni.org:names:798380-1",
         gbif_taxon_key=2757280
+    ),
+    Plant(
+        id="PLANT_006",
+        scientific_name="Phyllanthus emblica",
+        family="Phyllanthaceae",
+        common_names=["Amla", "Indian Gooseberry", "Amalaki"],
+        traditional_names=[
+            {"language": "Sanskrit", "name": "Amalaki (आमलकी)"},
+            {"language": "Hindi", "name": "Amla"},
+            {"language": "Tamil", "name": "Nellikkai (நெல்லிக்காய்)"}
+        ],
+        synonyms=[
+            BotanicalSynonym(name="Emblica officinalis Gaertn.", status="Synonym")
+        ],
+        plant_parts=["Fruit", "Pericarp", "Seed", "Leaf"],
+        habitat_description="Deciduous woodlands and subtropical foothill forests across India and Southeast Asia; extensively grown in agroforestry orchards.",
+        geographic_distribution=["India (Uttar Pradesh, Madhya Pradesh, Tamil Nadu)", "Sri Lanka", "Myanmar", "Southern China"],
+        conservation=ConservationAssessment(
+            status_code="LC",
+            status_label="Least Concern",
+            assessment_year=2021,
+            threat_summary="DEMO DATA • Widespread cultivated and wild subtropical species; sustainable fruit harvest promotes orchard conservation.",
+            cultivation_recommendation="Promote agroforestry orchard cultivation and non-destructive fruit harvesting.",
+            source="DEMO DATA • IUCN / POWO Reference"
+        ),
+        traditional_uses=[
+            TraditionalUse(
+                id="TU_009",
+                system="Ayurveda",
+                use_name="Rasayana & Chakshushya (Rejuvenation & Metabolic Support)",
+                traditional_indication="Cellular rejuvenation, oxidative stress resilience, Triphala polyherbal tonic",
+                plant_part="Fruit Pericarp",
+                formulation_type="Fresh juice (Swarasa), Chyawanprash & Triphala Churna",
+                source_citation="Charaka Samhita Chikitsasthana 1.2:18",
+                evidence_id="EVD_009"
+            )
+        ],
+        compound_ids=["CMP_016"],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE,
+        powo_id="urn:lsid:ipni.org:names:353349-1",
+        gbif_taxon_key=5381629
     )
 ]
 
@@ -847,6 +904,42 @@ VERIFIED_COMPOUNDS: List[Compound] = [
             )
         ],
         data_source_state=DataSourceState.VERIFIED_SAMPLE
+    ),
+    Compound(
+        id="CMP_016",
+        name="Gallic Acid",
+        iupac_name="3,4,5-trihydroxybenzoic acid",
+        canonical_smiles="C1=C(C=C(C(=C1O)O)O)C(=O)O",
+        pubchem_cid=370,
+        chembl_id=None,
+        chemical_class="Phenolic Acid / Trihydroxybenzoic Acid",
+        properties=ChemicalProperty(
+            molecular_weight=170.12,
+            logp=0.7,
+            h_bond_donors=4,
+            h_bond_acceptors=5,
+            tpsa=98.0,
+            rotatable_bonds=1
+        ),
+        plant_sources=["PLANT_006"],
+        plant_parts_detected=["Fruit", "Pericarp"],
+        bioactivities=[
+            BioactivityRecord(
+                id="BIO_011",
+                target_id="TGT_001",
+                target_name="Nuclear Factor NF-kappa-B p105 (NFKB1)",
+                assay_type="Illustrative Pathway Association (DEMO DATA)",
+                activity_type="Literature Annotation",
+                activity_value=None,
+                activity_unit=None,
+                relation="DEMO",
+                pubmed_id=None,
+                chembl_assay_id=None,
+                source_name="DEMO DATA (Illustrative)",
+                is_experimental=False
+            )
+        ],
+        data_source_state=DataSourceState.VERIFIED_SAMPLE
     )
 ]
 
@@ -1021,7 +1114,7 @@ VERIFIED_FORMULATIONS: List[Formulation] = [
         reference_text="Charaka Samhita Chikitsasthana 1.2:18",
         traditional_indications=["Rasayana", "Deepana", "Chakshushya (Eye health)", "Vibandha (Constipation)"],
         ingredients=[
-            FormulationIngredient(plant_id="PLANT_001", scientific_name="Phyllanthus emblica (Amalaki)", plant_part="Dried Pericarp", proportion="1 part"),
+            FormulationIngredient(plant_id="PLANT_006", scientific_name="Phyllanthus emblica (Amalaki)", plant_part="Dried Pericarp", proportion="1 part"),
             FormulationIngredient(plant_id="PLANT_002", scientific_name="Terminalia bellirica (Bibhitaki)", plant_part="Dried Pericarp", proportion="1 part"),
             FormulationIngredient(plant_id="PLANT_003", scientific_name="Terminalia chebula (Haritaki)", plant_part="Dried Pericarp", proportion="1 part")
         ],
@@ -1113,5 +1206,23 @@ VERIFIED_LITERATURE_SNIPPETS: List[LiteratureSnippet] = [
         },
         verification_status="Accepted",
         annotated_by="Researcher (Verified)"
+    ),
+    LiteratureSnippet(
+        id="SNIP_004",
+        title="DEMO DATA: Phytochemical profiling of Phyllanthus emblica (Amla) pericarp and Gallic Acid antioxidant pathway hypotheses.",
+        authors="AYURGRAPH-X Demonstration Curation",
+        journal="Ethnopharmacology Demo Benchmark",
+        publication_year=2026,
+        pmid="DEMO-004",
+        doi="10.0000/ayurgraph.demo.004",
+        abstract="[DEMO DATA] Classical Rasayana treatises describe Phyllanthus emblica (Amalaki) fruit pericarp as a core constituent of Triphala Churna. Phytochemical records verify abundant Gallic Acid (PubChem CID 370) alongside ellagitannins. Further experimental ChEMBL bioassays are required to quantify direct NFKB1 pathway modulation.",
+        extracted_entities={
+            "plants": ["Phyllanthus emblica"],
+            "compounds": ["Gallic Acid"],
+            "targets": ["NFKB1"],
+            "diseases": ["Chronic Neuroinflammation"]
+        },
+        verification_status="Pending Review",
+        annotated_by="DEMO DATA • RuleBasedExtractor v1.0"
     )
 ]

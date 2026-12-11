@@ -17,7 +17,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import cytoscape from "cytoscape";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const ScientificGraph3D = dynamic(() => import("@/components/3d/ScientificGraph3D"), {
@@ -54,7 +54,7 @@ export default function EthnoGraphPage() {
   const [viewDimension, setViewDimension] = useState<"2D" | "3D">("3D");
 
   useEffect(() => {
-    fetch(`${API_BASE}/graph`)
+    apiFetch(`${API_BASE}/graph`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setGraphData(data);

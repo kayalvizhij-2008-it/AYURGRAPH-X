@@ -13,7 +13,7 @@ import {
   Search,
   ArrowRight,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import VoiceResearchAssistant from "@/components/VoiceResearchAssistant";
 
 interface CopilotResponse {
@@ -86,7 +86,7 @@ function CopilotContent() {
     setAsking(true);
     setApiError(null);
     try {
-      const res = await fetch(`${API_BASE}/copilot/ask`, {
+      const res = await apiFetch(`${API_BASE}/copilot/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -109,7 +109,7 @@ function CopilotContent() {
 
   useEffect(() => {
     runAsk(question);
-    fetch(`${API_BASE}/copilot/gaps`)
+    apiFetch(`${API_BASE}/copilot/gaps`)
       .then((r) => (r.ok ? r.json() : { gaps: [] }))
       .then((data) => {
         if (Array.isArray(data.gaps)) setGaps(data.gaps);

@@ -18,7 +18,7 @@ import {
   Sparkles,
   AlertCircle,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import type { CameraPreset } from "@/components/3d/BotanicalDigitalTwin3D";
 
 const BotanicalDigitalTwin3D = dynamic(
@@ -204,7 +204,7 @@ function DigitalTwinContent() {
     } catch {
       // Ignore storage errors
     }
-    fetch(`${API_BASE}/plants`)
+    apiFetch(`${API_BASE}/plants`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data: PlantRecord[]) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -236,7 +236,7 @@ function DigitalTwinContent() {
 
   useEffect(() => {
     if (!selectedPlantId) return;
-    fetch(`${API_BASE}/plants/${selectedPlantId}/compounds`)
+    apiFetch(`${API_BASE}/plants/${selectedPlantId}/compounds`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data: CompoundRecord[]) => {
         if (Array.isArray(data) && data.length > 0) {

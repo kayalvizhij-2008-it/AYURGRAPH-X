@@ -21,11 +21,11 @@ export default function HomePage() {
   const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 24, restDelta: 0.001 });
 
   const [stats, setStats] = useState({
-    plants: 5,
-    compounds: 15,
+    plants: 6,
+    compounds: 16,
     targets: 6,
     pathways: 5,
-    evidence_records: 8,
+    evidence_records: 9,
   });
 
   const [apiStatus, setApiStatus] = useState<IntegrationStatus>("VERIFIED SAMPLE");

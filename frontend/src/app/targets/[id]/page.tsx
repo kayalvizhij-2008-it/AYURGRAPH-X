@@ -14,7 +14,7 @@ import {
   Layers,
   FlaskConical
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 export default function TargetDetailPage() {
   const params = useParams();
@@ -28,7 +28,7 @@ export default function TargetDetailPage() {
     if (!targetId) return;
     setLoading(true);
 
-    fetch(`${API_BASE}/targets/${targetId}`)
+    apiFetch(`${API_BASE}/targets/${targetId}`)
       .then((r) => {
         if (!r.ok) throw new Error("Target record not found");
         return r.json();

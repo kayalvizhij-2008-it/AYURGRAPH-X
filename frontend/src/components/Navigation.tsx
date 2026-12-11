@@ -24,7 +24,7 @@ import {
   Scale,
   Play,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch, DataSourceMode, getDataMode, subscribeDataMode } from "@/lib/api";
 import AyurGraphLogo from "@/components/AyurGraphLogo";
 import CommandPalette from "@/components/CommandPalette";
 import NagoyaEthicsModal from "@/components/NagoyaEthicsModal";
@@ -71,7 +71,13 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [dataMode, setDataMode] = useState<DataSourceMode>("live");
   const searchRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setDataMode(getDataMode());
+    return subscribeDataMode(setDataMode);
+  }, []);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -121,7 +127,7 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(searchQuery)}`);
+        const res = await apiFetch(`${API_BASE}/search?q=${encodeURIComponent(searchQuery)}`);
         if (res.ok) {
           const data = await res.json();
           setSearchResults(data);
@@ -299,10 +305,29 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
                 <Search className="w-4 h-4" />
               </button>
 
-              <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded bg-botanical-forest border border-botanical-forest-mid text-[11px]">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="text-botanical-sage-light">Adapters:</span>
-                <span className="font-mono text-botanical-amber">ChEMBL • PubChem • GBIF</span>
+              <div
+                className={`hidden lg:flex items-center gap-2 px-2.5 py-1 rounded border text-[11px] ${
+                  dataMode === "demo"
+                    ? "bg-[#241D11] border-[#C8833E]/40"
+                    : "bg-botanical-forest border-botanical-forest-mid"
+                }`}
+                title={
+                  dataMode === "demo"
+                    ? "FastAPI backend unreachable — showing labeled DEMO DATA snapshot"
+                    : "Connected to FastAPI backend adapters"
+                }
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    dataMode === "demo" ? "bg-[#C8833E]" : "bg-emerald-400"
+                  }`}
+                />
+                <span className="text-botanical-sage-light">
+                  {dataMode === "demo" ? "Mode:" : "Adapters:"}
+                </span>
+                <span className="font-mono text-botanical-amber">
+                  {dataMode === "demo" ? "DEMO DATA (Connected Fallback)" : "ChEMBL • PubChem • GBIF"}
+                </span>
               </div>
 
               <button

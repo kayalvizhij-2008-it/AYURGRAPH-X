@@ -14,7 +14,7 @@ import {
   Navigation as NavigationIcon,
   Layers
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const BioGlobe3D = dynamic(() => import("@/components/3d/BioGlobe3D"), {
@@ -39,7 +39,7 @@ function BioGuardContent() {
   const [mapDimension, setMapDimension] = useState<"3D" | "2D">("3D");
 
   useEffect(() => {
-    fetch(`${API_BASE}/plants`)
+    apiFetch(`${API_BASE}/plants`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setPlants(data))
       .catch((err) => console.error(err));
@@ -55,7 +55,7 @@ function BioGuardContent() {
     if (!selectedPlantId) return;
     setLoading(true);
     setSelectedOcc(null);
-    fetch(`${API_BASE}/biodiversity/${selectedPlantId}`)
+    apiFetch(`${API_BASE}/biodiversity/${selectedPlantId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setBioProfile(data);

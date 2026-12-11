@@ -11,7 +11,7 @@ import {
   Info,
   Scale
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const EvidenceTrust3D = dynamic(() => import("@/components/3d/EvidenceTrust3D"), {
@@ -40,7 +40,7 @@ export default function EvidenceTrustPage() {
   const [selectedTier3D, setSelectedTier3D] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/evidence`)
+    apiFetch(`${API_BASE}/evidence`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setEvidenceList(data);

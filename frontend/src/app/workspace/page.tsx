@@ -14,7 +14,7 @@ import {
   FlaskConical,
   Sparkles,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 interface PlantComparison {
   plant_a: {
@@ -91,24 +91,24 @@ export default function ResearchWorkspacePage() {
       // Ignore storage errors
     }
 
-    fetch(`${API_BASE}/plants`)
+    apiFetch(`${API_BASE}/plants`)
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setPlants(d))
       .catch(() => {});
 
-    fetch(`${API_BASE}/compounds`)
+    apiFetch(`${API_BASE}/compounds`)
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setCompounds(d))
       .catch(() => {});
 
-    fetch(`${API_BASE}/hypotheses`)
+    apiFetch(`${API_BASE}/hypotheses`)
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setHypotheses(d))
       .catch(() => {});
   }, []);
 
   useEffect(() => {
-    fetch(`${API_BASE}/plants/compare?plant_a=${plantA}&plant_b=${plantB}`)
+    apiFetch(`${API_BASE}/plants/compare?plant_a=${plantA}&plant_b=${plantB}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setPlantComp(d))
       .catch(() => {});

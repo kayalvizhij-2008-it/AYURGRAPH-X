@@ -14,7 +14,7 @@ import {
   Printer,
   Filter
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const HypothesisRadar3D = dynamic(() => import("@/components/3d/HypothesisRadar3D"), {
@@ -37,7 +37,7 @@ export default function HypothesisStudioPage() {
   const [plantFilter, setPlantFilter] = useState<string>("ALL");
 
   useEffect(() => {
-    fetch(`${API_BASE}/hypotheses`)
+    apiFetch(`${API_BASE}/hypotheses`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setHypotheses(data);
@@ -61,7 +61,7 @@ export default function HypothesisStudioPage() {
     setGeneratingDossier(true);
     setShowDossierModal(true);
     try {
-      const res = await fetch(`${API_BASE}/dossier/generate?plant_id=${hyp.plant_id}&disease_id=${hyp.disease_id}`);
+      const res = await apiFetch(`${API_BASE}/dossier/generate?plant_id=${hyp.plant_id}&disease_id=${hyp.disease_id}`);
       if (res.ok) {
         const data = await res.json();
         setDossierData(data);
@@ -75,7 +75,7 @@ export default function HypothesisStudioPage() {
 
   const handleDownloadJson = async (hyp: any) => {
     try {
-      const res = await fetch(`${API_BASE}/dossier/generate?plant_id=${hyp.plant_id}&disease_id=${hyp.disease_id}`);
+      const res = await apiFetch(`${API_BASE}/dossier/generate?plant_id=${hyp.plant_id}&disease_id=${hyp.disease_id}`);
       if (res.ok) {
         const data = await res.json();
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });

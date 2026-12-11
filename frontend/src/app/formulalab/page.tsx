@@ -14,7 +14,7 @@ import {
   X,
   SlidersHorizontal
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const FormulaLab3D = dynamic(() => import("@/components/3d/FormulaLab3D"), {
@@ -48,7 +48,7 @@ function FormulaLabContent() {
   const [selectedPlantIds, setSelectedPlantIds] = useState<string[]>([]);
 
   const fetchFormulations = () => {
-    fetch(`${API_BASE}/formulations`)
+    apiFetch(`${API_BASE}/formulations`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setFormulations(data);
@@ -58,7 +58,7 @@ function FormulaLabContent() {
 
   useEffect(() => {
     fetchFormulations();
-    fetch(`${API_BASE}/plants`)
+    apiFetch(`${API_BASE}/plants`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setAvailablePlants(data))
       .catch(() => {});
@@ -74,7 +74,7 @@ function FormulaLabContent() {
     if (!selectedFormId) return;
     setLoading(true);
     setExcludedIngredient(null);
-    fetch(`${API_BASE}/formulations/${selectedFormId}/analysis`)
+    apiFetch(`${API_BASE}/formulations/${selectedFormId}/analysis`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setAnalysis(data);
@@ -91,7 +91,7 @@ function FormulaLabContent() {
     if (!newFormName.trim() || selectedPlantIds.length < 2) return;
 
     try {
-      const res = await fetch(`${API_BASE}/formulations`, {
+      const res = await apiFetch(`${API_BASE}/formulations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

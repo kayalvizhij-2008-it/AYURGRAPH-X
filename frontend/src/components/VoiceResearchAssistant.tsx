@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, AlertCircle, CheckCircle2 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 interface VoiceStatusResponse {
   provider: string;
@@ -56,7 +56,7 @@ export default function VoiceResearchAssistant({
   const [recognitionInstance, setRecognitionInstance] = useState<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/voice/status`)
+    apiFetch(`${API_BASE}/voice/status`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: VoiceStatusResponse | null) => {
         if (data) setVoiceStatus(data);
@@ -139,7 +139,7 @@ export default function VoiceResearchAssistant({
 
     setIsSpeaking(true);
     try {
-      const resp = await fetch(`${API_BASE}/voice/speak`, {
+      const resp = await apiFetch(`${API_BASE}/voice/speak`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: latestAnswerText.slice(0, 1400) }),

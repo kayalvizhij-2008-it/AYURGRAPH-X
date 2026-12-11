@@ -13,7 +13,7 @@ import {
   FileText,
   X
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const LiteratureMiner3D = dynamic(() => import("@/components/3d/LiteratureMiner3D"), {
@@ -44,7 +44,7 @@ export default function KnowledgeMinerPage() {
   const [editNotes, setEditNotes] = useState("");
 
   const fetchSnippets = () => {
-    fetch(`${API_BASE}/literature/snippets`)
+    apiFetch(`${API_BASE}/literature/snippets`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setSnippets(data);
@@ -62,7 +62,7 @@ export default function KnowledgeMinerPage() {
     if (!searchQuery.trim()) return;
     setIsSearching(true);
     try {
-      const res = await fetch(`${API_BASE}/literature/search?q=${encodeURIComponent(searchQuery)}`);
+      const res = await apiFetch(`${API_BASE}/literature/search?q=${encodeURIComponent(searchQuery)}`);
       if (res.ok) {
         const data = await res.json();
         setLiveArticles(data.data || []);
@@ -77,7 +77,7 @@ export default function KnowledgeMinerPage() {
   const handleExtractText = async () => {
     if (!customText.trim()) return;
     try {
-      const res = await fetch(`${API_BASE}/literature/extract`, {
+      const res = await apiFetch(`${API_BASE}/literature/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: customText, title: "Researcher Input Abstract" }),
@@ -93,7 +93,7 @@ export default function KnowledgeMinerPage() {
 
   const handleReviewAction = async (snippetId: string, action: "accept" | "reject") => {
     try {
-      const res = await fetch(`${API_BASE}/literature/review`, {
+      const res = await apiFetch(`${API_BASE}/literature/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ snippet_id: snippetId, action }),
@@ -125,7 +125,7 @@ export default function KnowledgeMinerPage() {
     };
 
     try {
-      const res = await fetch(`${API_BASE}/literature/review`, {
+      const res = await apiFetch(`${API_BASE}/literature/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

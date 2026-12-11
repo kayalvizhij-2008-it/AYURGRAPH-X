@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Layers
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const Pathway3D = dynamic(() => import("@/components/3d/Pathway3D"), {
@@ -58,7 +58,7 @@ function EvidencePathwayContent() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_BASE}/graph/pathway?plant_id=${selectedPlant}&disease_id=${selectedDisease}`)
+    apiFetch(`${API_BASE}/graph/pathway?plant_id=${selectedPlant}&disease_id=${selectedDisease}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setPathwayData(data);

@@ -17,7 +17,7 @@ import {
   Compass,
   Clock,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 interface QuickHit {
   id: string;
@@ -48,8 +48,10 @@ const LOCAL_FALLBACK_ENTITIES: QuickHit[] = [
   { id: "PLANT_003", title: "Azadirachta indica", subtitle: "Meliaceae • Neem, Nimba", match_type: "Plant", url: "/plants/PLANT_003" },
   { id: "PLANT_004", title: "Ocimum tenuiflorum", subtitle: "Lamiaceae • Tulsi, Holy Basil", match_type: "Plant", url: "/plants/PLANT_004" },
   { id: "PLANT_005", title: "Zingiber officinale", subtitle: "Zingiberaceae • Ginger, Shunthi", match_type: "Plant", url: "/plants/PLANT_005" },
+  { id: "PLANT_006", title: "Phyllanthus emblica", subtitle: "Phyllanthaceae • Amla, Indian Gooseberry", match_type: "Plant", url: "/plants/PLANT_006" },
   { id: "CMP_001", title: "Withaferin A", subtitle: "Steroidal Lactone • PubChem CID: 265237", match_type: "Compound", url: "/phytodiscover?compound=CMP_001" },
   { id: "CMP_004", title: "Curcumin", subtitle: "Diarylmheptanoid • PubChem CID: 969516", match_type: "Compound", url: "/phytodiscover?compound=CMP_004" },
+  { id: "CMP_016", title: "Gallic Acid", subtitle: "Phenolic Acid • PubChem CID: 370 (DEMO DATA)", match_type: "Compound", url: "/phytodiscover?compound=CMP_016" },
   { id: "CMP_014", title: "6-Shogaol", subtitle: "Alkenone • PubChem CID: 5281794", match_type: "Compound", url: "/phytodiscover?compound=CMP_014" },
   { id: "CMP_010", title: "Eugenol", subtitle: "Phenylpropanoid • PubChem CID: 3314", match_type: "Compound", url: "/phytodiscover?compound=CMP_010" },
   { id: "CMP_008", title: "Gedunin", subtitle: "Limonoid • PubChem CID: 120045", match_type: "Compound", url: "/phytodiscover?compound=CMP_008" },
@@ -103,7 +105,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query.trim())}`, {
+        const res = await apiFetch(`${API_BASE}/search?q=${encodeURIComponent(query.trim())}`, {
           signal: controller.signal,
         });
         if (res.ok) {
